@@ -115,6 +115,7 @@ export function processRows({ header, records, source: defaultSource = 'csv', co
       segment: row.segment ? row.segment.toLowerCase() : null,
       appVersion: row.appVersion || null,
       stage: normalizeStage(row.status),
+      stageChangedAt: prev && prev.stage !== normalizeStage(row.status) ? new Date(now).toISOString() : (prev?.stageChangedAt || null),
       researchConsent: normalizeBool(row.researchConsent),
       userKey: hashUserKey(row.userKey, salt),
       title,

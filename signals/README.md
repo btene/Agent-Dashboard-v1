@@ -1,8 +1,8 @@
-# User-signal ingestion (Phase 1)
+# User-signal pipeline: ingestion (Phase 1) and grading (Phase 2)
 
 Turns exports of user feedback (support tickets, in-app feedback, cancellation surveys, feature requests) into one normalized, anonymized, tagged store. Later phases cluster and grade these signals into a ranked product call list.
 
-> **Status:** built and tested on **synthetic** data only (`test/fixtures/signals-synthetic.csv`). No real user data has been ingested yet.
+> **Status:** built and tested on **synthetic** data only. No real user data has been ingested yet, so no finding from this code says anything about real Wispr Flow users.
 
 ## Run it
 
@@ -10,6 +10,8 @@ Turns exports of user feedback (support tickets, in-app feedback, cancellation s
 npm run signals:ingest -- --file path/to/export.csv --source intercom --dry-run   # preview, writes nothing
 npm run signals:ingest -- --file path/to/export.csv --source intercom             # write to the store
 npm run signals:stats                                                            # counts by source, category, kind, severity
+npm run signals:grade -- --verbose                                               # ranked call list with line-by-line math
+npm run signals:demo -- --verbose                                                # same, on generated SYNTHETIC data in data/signals-demo/
 ```
 
 If a column has an unusual name, map it: `--map text="Conversation body" --map createdAt="Opened (UTC)"`.
@@ -58,3 +60,58 @@ Dropped rows are reported by CSV line number only; their text is never logged.
 
 - The rule tagger is a baseline. It misses paraphrases and can't judge severity from tone. An LLM tagger can plug in behind the same `tag()` interface and be scored on the same hand-labelled sample.
 - Name redaction only catches names in greetings, sign-offs and "my name is …" patterns. A name mid-sentence ("I told Sarah") is not caught.
+
+## Phase 2: clusters and grades
+
+`npm run signals:grade` reads the store and writes `data/signals/opportunities.json`. Synthetic records are excluded unless `--include-synthetic` is passed.
+
+### Clustering
+
+The cluster key is **primary pain category × facet**:
+- **Primary category:** when a report hits several categories, the most specific one wins (order in `cluster.js`, `PRIMARY_PRIORITY`). The others become "related" links.
+- **Facet:** a named rule picks out the specific sub-problem. Examples: which app (`app_compatibility|vs code`), which language, "regression after update", "on-device / offline mode". Reports with no facet go to `category|*`.
+- **Bug vs request is a breakdown, not a split.** "It misspells names" and "please add a dictionary" are one unmet need.
+- **"Other" reports** are grouped by TF-IDF cosine similarity (≥ 0.3) so new themes surface. They're labelled `Other — theme: …` for a human to name or fold into a category.
+- **Excluded from counts:** near-duplicates follow their original. Praise is counted separately and never becomes "open work".
+
+Cluster keys are stable across runs, so you can attach judgments and track a cluster over time.
+
+### Grade (0–100) and how to read it
+
+| line | weight | method | how it's scored |
+|---|---|---|---|
+| frequency | 0.25 | measured | 33.3 × log10(1 + distinct users): 1 → 10, 9 → 33, 99 → 67, 999 → 100 |
+| trend | 0.10 | measured | 50 + 25 × log2(last-30-day reports ÷ per-30-day baseline of the 60 days before); 50 = flat |
+| severity | 0.20 | estimated | mean of blocker 100 / heavy editing 60 / annoyance 25 (rule tagger) |
+| segment | 0.15 | measured or unknown | plan/segment points; **unknown** if under 30% of reports carry a plan or segment |
+| risk | 0.10 | measured / estimated / unknown | share of reports from churn/cancel sources (measured) or saying they're cancelling/switching (estimated); 300 × share, capped at 100. **Never a dollar figure.** |
+| effort | 0.10 | judgment | S 100 / M 60 / L 30 / XL 10, from `judgments.json` |
+| fit | 0.10 | judgment | future 100 / table stakes 70 / adjacent 40, from `judgments.json` |
+
+- **Unknown lines** get no score; their weight is spread over the lines that have data. The grade shows how much of the weight had data.
+- **Evidence confidence:** the weighted sum is multiplied by 0.6 + 0.4 × log10(1 + users) / log10(11). That's 0.72 for 1 user, 0.82 for 3 and 1.0 for 10+, so a handful of loud reports is held back.
+- **Outrank notes:** when a cluster ranks above one with at least 3× its users, the opportunity gets an `outrankNote` naming the lines that put it ahead.
+- **Letters:** A ≥ 70, B ≥ 55, C ≥ 40, D below.
+- **Ranking:** open work (new / acknowledged / in progress) ranks first.
+
+### Stage and "moved recently"
+
+**Cluster stage**, from its reports' statuses:
+- `shipped` when at least half the reports are shipped **and** no open reports arrived in the last 30 days.
+- If open reports did arrive after a fix, the cluster stays open and is flagged as a possible regression.
+- `wont_fix` when at least half the reports are won't fix.
+- Otherwise the most advanced open stage.
+
+**Moved recently** means any of: first reported in the last 30 days, reports at least 2× the baseline, a status change in the last 30 days, or reopened after a fix.
+
+### Judgments (`judgments.json`)
+
+Effort and strategic fit can't come from feedback data. The category defaults are **placeholder estimates written without access to Wispr's codebase or team**. Replace them with engineering and product input, per cluster, under `clusters`:
+
+```json
+"clusters": { "latency|regression after update": { "effort": "S", "effortReason": "Bisected to one release; revert is small." } }
+```
+
+### Synthetic demo
+
+`signals/synthetic.js` generates about 900 seeded fake reports across planted scenarios: a 300-user quiet formatting problem, a 4-user loud on-device request, a release regression, a fix that reopened, a cancel survey, Spanish text, praise and noise. The tests check that every scenario comes back as one cluster with its planted user count, and that the ranking rules hold. None of these numbers are findings.

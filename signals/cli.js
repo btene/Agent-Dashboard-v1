@@ -3,8 +3,14 @@
 //   npm run signals:ingest -- --file export.csv [--source intercom] [--dry-run]
 //                              [--map text=Conversation body] [--synthetic]
 //   npm run signals:stats
+//   npm run signals:grade -- [--top 15] [--verbose] [--include-synthetic] [--now 2026-12-18]
+//   npm run signals:demo      (synthetic data in data/signals-demo/, never mixed with the real store)
+import fs from 'node:fs';
+import path from 'node:path';
 import { runIngest } from './pipeline.js';
-import { loadStore } from './store.js';
+import { loadStore, signalsDir } from './store.js';
+import { runGrade } from './opportunities.js';
+import { generateSyntheticCsv } from './synthetic.js';
 
 function parseArgs(argv) {
   const args = { map: {} };
@@ -15,6 +21,10 @@ function parseArgs(argv) {
     else if (a === '--source') args.source = next();
     else if (a === '--dry-run') args.dryRun = true;
     else if (a === '--synthetic') args.synthetic = true;
+    else if (a === '--include-synthetic') args.includeSynthetic = true;
+    else if (a === '--verbose') args.verbose = true;
+    else if (a === '--top') args.top = Number(next());
+    else if (a === '--now') args.now = Date.parse(next());
     else if (a === '--map') {
       const [k, ...v] = next().split('=');
       args.map[k] = v.join('=');
@@ -51,9 +61,45 @@ function stats() {
   console.log(`runs logged: ${data.runs.length}`);
 }
 
+function printCallList(result, { top = 15, verbose = false } = {}) {
+  const h = result.headline;
+  console.log(`\nGenerated ${result.generatedAt}${result.includesSynthetic ? '   *** SYNTHETIC DATA — not real user feedback ***' : ''}`);
+  console.log(`Input: ${result.input.signals} signals (${result.input.excludedSynthetic} synthetic excluded, ${result.input.duplicates} duplicates, ${result.input.praise} praise) -> ${result.input.clustered} clustered`);
+  console.log(`Open problems: ${h.openProblems}   moved in last 30 days: ${h.movedLast30}   by stage: ${JSON.stringify(h.byStage)}`);
+  console.log(`Top categories: ${h.topCategories.map((c) => `${c.label} (${c.users} users)`).join(', ')}\n`);
+  console.log('rank grade  users  30d  stage         opportunity');
+  for (const o of result.opportunities.slice(0, top)) {
+    const moved = o.movedRecently.length ? ' *' : '';
+    console.log(`${String(o.rank).padStart(4)} ${o.grade.letter} ${String(o.grade.total).padStart(4)} ${String(o.evidence.users).padStart(6)} ${String(o.grade.trend.last30).padStart(4)}  ${o.stage.padEnd(13)} ${o.label}${moved}`);
+    if (verbose) {
+      for (const l of o.grade.lines) console.log(`        ${l.component.padEnd(9)} w=${l.weight.toFixed(2)} score=${l.score == null ? '  —' : String(l.score).padStart(3)} -> ${l.weighted == null ? '  —' : String(l.weighted).padStart(4)}  [${l.method}] ${l.basis}`);
+      console.log(`        = ${o.grade.raw} ${o.grade.confidenceBasis} = ${o.grade.total}  (${o.grade.weightsUsed})`);
+      console.log(`        why: ${o.whyLead}`);
+      if (o.movedRecently.length) console.log(`        moved: ${o.movedRecently.join('; ')}`);
+      if (o.outrankNote) console.log(`        note: ${o.outrankNote}`);
+      if (o.stageNote) console.log(`        stage: ${o.stageNote}`);
+      console.log(`        key: ${o.key}`);
+    }
+  }
+  console.log('\n* = moved in the last 30 days. Use --verbose for the line-by-line math.');
+  if (result.file) console.log(`Wrote ${result.file}`);
+}
+
 try {
   const args = parseArgs(process.argv.slice(2));
   if (args.command === 'stats') stats();
+  else if (args.command === 'grade') {
+    printCallList(runGrade({ includeSynthetic: args.includeSynthetic, now: args.now || Date.now() }), args);
+  } else if (args.command === 'demo') {
+    const dir = path.resolve(process.env.DATA_DIR || 'data', 'signals-demo');
+    const now = args.now || Date.parse('2026-12-18T00:00:00Z');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'synthetic-demo.csv');
+    fs.writeFileSync(file, generateSyntheticCsv({ now }));
+    const { run } = runIngest({ file, source: 'support', synthetic: true, dir, now });
+    printSteps(run);
+    printCallList(runGrade({ dir, includeSynthetic: true, now }), args);
+  }
   else {
     if (!args.file) throw new Error('--file is required (path to a CSV export)');
     const { run } = runIngest({ file: args.file, source: args.source, columnOverrides: args.map, dryRun: args.dryRun, synthetic: args.synthetic });

@@ -1,0 +1,25 @@
+{
+  "_readme": "Human judgments the data cannot provide. Every value here is shown in the grade as method 'judgment' with its reason, never as measured data. Category defaults are placeholder ESTIMATES written without access to Wispr's codebase or team; replace them with engineering/product input. Per-cluster overrides go in 'clusters', keyed by cluster key (category|group|facet) as printed by `npm run signals:grade`.",
+  "scales": {
+    "effort": { "S": 100, "M": 60, "L": 30, "XL": 10 },
+    "fit": { "future": 100, "table_stakes": 70, "adjacent": 40 }
+  },
+  "categories": {
+    "accuracy":          { "effort": "L",  "effortReason": "Estimate: model/ASR quality work; gains usually need data + evaluation cycles.", "fit": "table_stakes", "fitReason": "Accuracy is the core promise; required, not differentiating." },
+    "latency":           { "effort": "M",  "effortReason": "Estimate: regressions are often traceable to a release; general speed-ups are harder.", "fit": "table_stakes", "fitReason": "Speed is why people dictate instead of typing." },
+    "formatting":        { "effort": "M",  "effortReason": "Estimate: post-processing rules/prompting; per-app formatting adds surface.", "fit": "table_stakes", "fitReason": "Clean output reduces editing; expected." },
+    "personalization":   { "effort": "M",  "effortReason": "Estimate: dictionary exists in many tools; learning from corrections is larger.", "fit": "future", "fitReason": "Personal context/memory moves the product beyond generic dictation." },
+    "app_compatibility": { "effort": "M",  "effortReason": "Estimate: per-app text-insertion fixes; each app is a separate integration.", "fit": "table_stakes", "fitReason": "Must work wherever users type." },
+    "privacy":           { "effort": "XL", "effortReason": "Estimate: on-device models or compliance certifications are major projects.", "fit": "adjacent", "fitReason": "Unlocks specific segments (regulated teams) rather than the core loop." },
+    "pricing":           { "effort": "S",  "effortReason": "Estimate: packaging/pricing changes are cheap to ship, expensive to get right.", "fit": "adjacent", "fitReason": "Business lever, not a product capability." },
+    "onboarding":        { "effort": "S",  "effortReason": "Estimate: permission flows and setup copy are usually small, contained changes.", "fit": "table_stakes", "fitReason": "Users who never activate never get value." },
+    "platform_gaps":     { "effort": "XL", "effortReason": "Estimate: a new platform is a new app with its own input APIs.", "fit": "adjacent", "fitReason": "Expands reach; same job on a new surface." },
+    "editing_commands":  { "effort": "L",  "effortReason": "Estimate: command parsing + safe editing of existing text across apps.", "fit": "future", "fitReason": "Moves Wispr from dictation to voice-driven editing." },
+    "long_form":         { "effort": "M",  "effortReason": "Estimate: streaming/chunking long sessions; recovery on failure.", "fit": "future", "fitReason": "Opens documents and drafting, not just short messages." },
+    "meetings":          { "effort": "L",  "effortReason": "Estimate: multi-speaker capture, diarization, summaries.", "fit": "adjacent", "fitReason": "A different job (capturing others) than writing by voice." },
+    "accessibility":     { "effort": "M",  "effortReason": "Estimate: depends on the specific need; often hands-free control.", "fit": "table_stakes", "fitReason": "Users who cannot type depend on the product entirely." },
+    "multilingual":      { "effort": "L",  "effortReason": "Estimate: language support and code-switching need model + eval work per language.", "fit": "future", "fitReason": "Grows the product for non-English and bilingual users." },
+    "other":             { "effort": "M",  "effortReason": "Default: not yet assessed.", "fit": "adjacent", "fitReason": "Default: not yet assessed." }
+  },
+  "clusters": {}
+}

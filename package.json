@@ -10,7 +10,9 @@
     "start": "NODE_ENV=production node server/index.js",
     "test": "node --test test/*.test.js",
     "signals:ingest": "node signals/cli.js",
-    "signals:stats": "node signals/cli.js stats"
+    "signals:stats": "node signals/cli.js stats",
+    "signals:grade": "node signals/cli.js grade",
+    "signals:demo": "node signals/cli.js demo"
   },
   "engines": {
     "node": ">=20"

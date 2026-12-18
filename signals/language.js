@@ -3,7 +3,7 @@
 // (undetermined) rather than guessing on short or mixed text.
 
 const STOPWORDS = {
-  en: 'the and is it to of i you that this not with for my but have when on in it\'s does doesn\'t can\'t',
+  en: 'the and is it to of i you that this not with for my but have when on in a at be so too after since every it\'s does doesn\'t can\'t don\'t i\'m',
   es: 'el la de que y en los no es por para con una las del se lo mi pero cuando funciona',
   fr: 'le la les de et est pas que une pour dans des je ne il avec mais quand fonctionne',
   de: 'der die das und ist nicht ich es mit zu ein eine auf den für aber wenn funktioniert',
