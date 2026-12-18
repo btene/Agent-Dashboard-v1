@@ -1,6 +1,7 @@
 // REST API (v1). Every page in the UI is built on these endpoints, so other
 // dashboards and scripts can do anything the UI can.
 import express from 'express';
+import { createOpportunitiesApi } from './opportunitiesApi.js';
 import crypto from 'node:crypto';
 import { runners, describeRunners } from './runners/index.js';
 import { commandRunnerEnabled } from './runners/command.js';
@@ -92,6 +93,8 @@ export function createApi({ store, bus, runService }) {
         { id: 'agents', title: 'Agents', path: '/agents', embed: `${base}/agents?embed=1` },
         { id: 'analytics', title: 'Analytics', path: '/analytics', embed: `${base}/analytics?embed=1` },
         { id: 'runs', title: 'Run history', path: '/runs', embed: `${base}/runs?embed=1` },
+        { id: 'opportunities', title: 'Opportunities', path: '/opportunities', embed: `${base}/opportunities?embed=1` },
+        { id: 'research', title: 'Research call list', path: '/research', embed: `${base}/research?embed=1` },
       ],
       endpoints: {
         listAgents: 'GET /api/v1/agents',
@@ -99,12 +102,18 @@ export function createApi({ store, bus, runService }) {
         getRun: 'GET /api/v1/runs/:id',
         analytics: 'GET /api/v1/analytics?days=30&agentId=',
         events: 'GET /api/v1/events (text/event-stream)',
+        opportunities: 'GET /api/v1/opportunities?dataset=real|demo',
+        opportunity: 'GET /api/v1/opportunities/:id?dataset=real|demo',
+        research: 'GET /api/v1/opportunities/research?dataset=real|demo&limit=5',
       },
       webhookEvents: WEBHOOK_EVENTS,
     });
   });
 
   api.use(requireApiKey);
+
+  // User-signal opportunities (read-only; produced by `npm run signals:grade`).
+  api.use(createOpportunitiesApi());
 
   api.get('/runners', (req, res) => res.json(describeRunners().map((r) => ({
     ...r,

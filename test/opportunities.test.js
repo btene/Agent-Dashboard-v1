@@ -142,6 +142,7 @@ test('opportunities: output has no user keys and quotes are short anonymized exc
     assert.equal(o.timeline.length, 13);
   }
   assert.ok(r.headline.openProblems > 0);
+  assert.equal(r.headline.topCategories[0].label, 'Formatting', 'top category is ranked by users (300), not by cluster count');
 });
 
 test('clusterStage: majority shipped closes; new reports after a fix reopen', () => {

@@ -12,7 +12,8 @@
     "signals:ingest": "node signals/cli.js",
     "signals:stats": "node signals/cli.js stats",
     "signals:grade": "node signals/cli.js grade",
-    "signals:demo": "node signals/cli.js demo"
+    "signals:demo": "node signals/cli.js demo",
+    "signals:report": "node signals/cli.js report"
   },
   "engines": {
     "node": ">=20"

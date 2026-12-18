@@ -5,12 +5,14 @@
 //   npm run signals:stats
 //   npm run signals:grade -- [--top 15] [--verbose] [--include-synthetic] [--now 2026-12-18]
 //   npm run signals:demo      (synthetic data in data/signals-demo/, never mixed with the real store)
+//   npm run signals:report -- [--demo]   static HTML report next to opportunities.json
 import fs from 'node:fs';
 import path from 'node:path';
 import { runIngest } from './pipeline.js';
 import { loadStore, signalsDir } from './store.js';
 import { runGrade } from './opportunities.js';
 import { generateSyntheticCsv } from './synthetic.js';
+import { writeReport } from './report.js';
 
 function parseArgs(argv) {
   const args = { map: {} };
@@ -23,6 +25,7 @@ function parseArgs(argv) {
     else if (a === '--synthetic') args.synthetic = true;
     else if (a === '--include-synthetic') args.includeSynthetic = true;
     else if (a === '--verbose') args.verbose = true;
+    else if (a === '--demo') args.demo = true;
     else if (a === '--top') args.top = Number(next());
     else if (a === '--now') args.now = Date.parse(next());
     else if (a === '--map') {
@@ -98,7 +101,14 @@ try {
     fs.writeFileSync(file, generateSyntheticCsv({ now }));
     const { run } = runIngest({ file, source: 'support', synthetic: true, dir, now });
     printSteps(run);
-    printCallList(runGrade({ dir, includeSynthetic: true, now }), args);
+    const result = runGrade({ dir, includeSynthetic: true, now });
+    printCallList(result, args);
+    console.log(`Report: ${writeReport(result, path.join(dir, 'report.html'))}`);
+  } else if (args.command === 'report') {
+    const dir = args.demo ? path.resolve(process.env.DATA_DIR || 'data', 'signals-demo') : signalsDir();
+    const src = path.join(dir, 'opportunities.json');
+    if (!fs.existsSync(src)) throw new Error(`${src} not found. Run signals:grade (or signals:demo) first.`);
+    console.log(`Report: ${writeReport(JSON.parse(fs.readFileSync(src, 'utf8')), path.join(dir, 'report.html'))}`);
   }
   else {
     if (!args.file) throw new Error('--file is required (path to a CSV export)');

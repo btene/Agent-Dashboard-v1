@@ -1,4 +1,4 @@
-# User-signal pipeline: ingestion (Phase 1) and grading (Phase 2)
+# User-signal pipeline: ingestion, grading and dashboard (Phases 1–3)
 
 Turns exports of user feedback (support tickets, in-app feedback, cancellation surveys, feature requests) into one normalized, anonymized, tagged store. Later phases cluster and grade these signals into a ranked product call list.
 
@@ -12,6 +12,8 @@ npm run signals:ingest -- --file path/to/export.csv --source intercom           
 npm run signals:stats                                                            # counts by source, category, kind, severity
 npm run signals:grade -- --verbose                                               # ranked call list with line-by-line math
 npm run signals:demo -- --verbose                                                # same, on generated SYNTHETIC data in data/signals-demo/
+npm run signals:report                                                           # static HTML report: data/signals/report.html (--demo for the demo)
+npm run dev                                                                      # dashboard: /opportunities and /research
 ```
 
 If a column has an unusual name, map it: `--map text="Conversation body" --map createdAt="Opened (UTC)"`.
@@ -115,3 +117,29 @@ Effort and strategic fit can't come from feedback data. The category defaults ar
 ### Synthetic demo
 
 `signals/synthetic.js` generates about 900 seeded fake reports across planted scenarios: a 300-user quiet formatting problem, a 4-user loud on-device request, a release regression, a fix that reopened, a cancel survey, Spanish text, praise and noise. The tests check that every scenario comes back as one cluster with its planted user count, and that the ranking rules hold. None of these numbers are findings.
+
+## Phase 3: dashboard and report
+
+**In the dashboard** (`npm run dev`, then open **Opportunities** in the sidebar):
+
+- **Opportunities** (`/opportunities`):
+  - Headline: open problems, problems that moved in the last 30 days, users behind open problems, top categories ranked by users.
+  - Call list: grade, users, 30-day count, 13-week sparkline, stage, platforms and a "why this is a lead" line. Filter by stage, category, platform or "moved in 30 days".
+  - Breakdowns by pain category, stage, platform, plan and segment. Every chart has a table view.
+- **Opportunity detail** (`/opportunities/:id`):
+  - Why it's a lead, plus any outrank or reopened notes.
+  - The line-by-line grade, labelled by method.
+  - Weekly timeline, anonymized quotes, and who's affected (platform, plan, segment, source, kind, job, app version, language).
+  - Related problems and links to every source record.
+- **Research call list** (`/research`):
+  - For each of the top 5 open problems: the segment to interview, how many reporters consented, a hypothesis, "validated if" and "killed if", and five interview questions.
+  - Recruitment is only through consented channels. The page never lists individuals.
+
+A **Real data / Synthetic demo** switch picks the dataset. The two are never merged, and the demo always shows a synthetic banner.
+
+**API** (behind the dashboard's API key, and listed in `/api/v1/manifest`):
+- `GET /api/v1/opportunities?dataset=real|demo`
+- `GET /api/v1/opportunities/:id`
+- `GET /api/v1/opportunities/research?limit=5`
+
+**Static report:** `npm run signals:report` writes one self-contained HTML file with no scripts and no external assets. It has the same headline, call list, breakdowns, research list and `<details>` drill-downs, and is safe to attach or share.

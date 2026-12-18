@@ -41,6 +41,9 @@ test('columns: aliases map, unknown columns ignored, required reported', () => {
 test('columns: stage, platform and date normalization', () => {
   assert.equal(normalizeStage('Won\'t fix'), 'wont_fix');
   assert.equal(normalizeStage('In Progress'), 'in_progress');
+  assert.equal(normalizeStage('in_progress'), 'in_progress');
+  assert.equal(normalizeStage('wont_fix'), 'wont_fix');
+  assert.equal(normalizeStage('in-review'), 'in_progress');
   assert.equal(normalizeStage('Released'), 'shipped');
   assert.equal(normalizeStage('closed'), 'new'); // a closed support chat is not a shipped fix
   assert.equal(normalizeStage(''), 'new');

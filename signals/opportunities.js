@@ -169,8 +169,10 @@ export function buildOpportunities(signals, { now = Date.now(), judgments = load
     headline: {
       openProblems: open.length,
       movedLast30: open.filter((o) => o.movedRecently.length).length,
-      topCategories: Object.entries(countBy(open, (o) => o.categoryLabel)).sort((a, b) => b[1] - a[1]).slice(0, 5)
-        .map(([label]) => ({ label, users: open.filter((o) => o.categoryLabel === label).reduce((a, o) => a + o.evidence.users, 0) })).sort((a, b) => b.users - a.users),
+      // ranked by users behind the category, not by how many clusters it splits into
+      topCategories: [...new Set(open.map((o) => o.categoryLabel))]
+        .map((label) => ({ label, users: open.filter((o) => o.categoryLabel === label).reduce((a, o) => a + o.evidence.users, 0) }))
+        .sort((a, b) => b.users - a.users || a.label.localeCompare(b.label)).slice(0, 5),
       byStage: countBy(out, (o) => o.stage),
     },
     weights: WEIGHTS,

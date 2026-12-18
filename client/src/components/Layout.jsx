@@ -9,6 +9,8 @@ const NAV = [
   { to: '/agents', icon: '🤖', label: 'Agents' },
   { to: '/runs', icon: '⏱️', label: 'Run history' },
   { to: '/analytics', icon: '📈', label: 'Analytics' },
+  { to: '/opportunities', icon: '🎯', label: 'Opportunities' },
+  { to: '/research', icon: '🗣️', label: 'Research' },
   { to: '/connections', icon: '🔌', label: 'Connections' },
 ];
 

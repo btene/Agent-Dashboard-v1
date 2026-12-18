@@ -63,7 +63,8 @@ const STAGE_WORDS = [
 ];
 export function normalizeStage(v) {
   if (!v) return 'new';
-  const hit = STAGE_WORDS.find(([, re]) => re.test(v));
+  const text = String(v).replace(/[_-]+/g, ' '); // "wont_fix", "in-progress"
+  const hit = STAGE_WORDS.find(([, re]) => re.test(text));
   return hit ? hit[0] : 'new';
 }
 
