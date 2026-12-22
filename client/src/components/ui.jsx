@@ -14,7 +14,7 @@ export function StatusBadge({ status }) {
 }
 
 export function RunnerBadge({ runner }) {
-  const label = { mock: 'Simulated', http: 'HTTP', claude: 'Claude', command: 'Command' }[runner] || runner;
+  const label = { mock: 'Simulated', http: 'HTTP', claude: 'Claude', command: 'Command', monitor: 'Monitor', feed: 'Feed', external: 'External' }[runner] || runner;
   return <span className="tag">{label}</span>;
 }
 

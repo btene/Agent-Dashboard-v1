@@ -6,6 +6,11 @@ import { runners, describeRunners } from './runners/index.js';
 import { commandRunnerEnabled } from './runners/command.js';
 import { computeAnalytics } from './analytics.js';
 import { WEBHOOK_EVENTS, deliver } from './webhooks.js';
+import { parseCron } from './cron.js';
+import { describeSchedule, scheduleTimeZone, claudeConfigured } from './scheduler.js';
+import { STARTERS, installStarters } from './starters.js';
+
+export const newToken = () => crypto.randomBytes(24).toString('base64url');
 
 export const API_VERSION = '1.0.0';
 
@@ -37,7 +42,17 @@ export function requireApiKey(req, res, next) {
   res.status(401).json({ error: 'Missing or invalid API key' });
 }
 
-const AGENT_FIELDS = ['name', 'description', 'runner', 'config', 'tags', 'icon', 'inputPlaceholder', 'defaultInput'];
+const AGENT_FIELDS = ['name', 'description', 'runner', 'config', 'tags', 'icon', 'inputPlaceholder', 'defaultInput', 'schedule'];
+
+function validateSchedule(s) {
+  if (s === null) return null;
+  if (typeof s !== 'object' || Array.isArray(s)) throw bad('`schedule` must be an object or null');
+  const out = { enabled: Boolean(s.enabled), cron: String(s.cron || '').trim(), input: s.input == null ? '' : String(s.input) };
+  if (out.enabled || out.cron) {
+    try { parseCron(out.cron); } catch (err) { throw bad(`Invalid schedule: ${err.message}`); }
+  }
+  return out;
+}
 
 function validateAgent(body, { partial = false } = {}) {
   const a = pick(body || {}, AGENT_FIELDS);
@@ -54,6 +69,8 @@ function validateAgent(body, { partial = false } = {}) {
     a.tags = a.tags.map(String).map((t) => t.trim()).filter(Boolean).slice(0, 20);
   }
   if (a.runner === 'http' && a.config?.url && !isHttpUrl(a.config.url)) throw bad('HTTP runner `config.url` must be an http(s) URL');
+  if (a.schedule !== undefined) a.schedule = validateSchedule(a.schedule);
+  if (a.schedule?.enabled && a.runner === 'external') throw bad('External agents run elsewhere and cannot be scheduled here');
   return a;
 }
 
@@ -73,7 +90,8 @@ export function createApi({ store, bus, runService }) {
     authRequired: Boolean(process.env.DASHBOARD_API_KEY),
     features: {
       commandRunner: commandRunnerEnabled(),
-      claude: Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN),
+      claude: claudeConfigured(),
+      scheduleTimeZone: scheduleTimeZone(),
     },
   });
   api.get('/meta', (req, res) => res.json(meta()));
@@ -96,12 +114,54 @@ export function createApi({ store, bus, runService }) {
       endpoints: {
         listAgents: 'GET /api/v1/agents',
         runAgent: 'POST /api/v1/agents/:id/runs',
+        reportRun: 'POST /api/v1/ingest/:agentId (agent token)',
         getRun: 'GET /api/v1/runs/:id',
         analytics: 'GET /api/v1/analytics?days=30&agentId=',
         events: 'GET /api/v1/events (text/event-stream)',
       },
       webhookEvents: WEBHOOK_EVENTS,
     });
+  });
+
+  // ---- Report runs from outside (ingest) -----------------------------------
+  // Agents that run elsewhere (n8n, Zapier, Make, cron, your code) POST each
+  // result here. Authenticated with the agent's own token, so you can paste
+  // the URL into a third-party tool without sharing the dashboard API key.
+  api.post('/ingest/:agentId', express.urlencoded({ extended: true }), (req, res) => {
+    const agent = store.get('agents', req.params.agentId);
+    const token = req.get('x-agent-token') || req.get('authorization')?.replace(/^Bearer\s+/i, '') || req.query.token;
+    const master = process.env.DASHBOARD_API_KEY;
+    const authorized = agent && token && (safeEqual(token, agent.ingestToken || '') || (master && safeEqual(token, master)));
+    if (!authorized) return res.status(401).json({ error: 'Unknown agent or invalid token' });
+
+    const b = req.body || {};
+    const num = (v) => (v === undefined || v === '' || v === null ? undefined : Number(v));
+    const text = (v) => (v == null ? v : typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+    let status = b.status ?? (b.success === undefined ? undefined : String(b.success) === 'true' ? 'succeeded' : 'failed');
+    status = { success: 'succeeded', ok: 'succeeded', error: 'failed', failure: 'failed' }[status] || status || (b.error ? 'failed' : 'succeeded');
+    if (!['succeeded', 'failed', 'cancelled'].includes(status)) throw bad('`status` must be succeeded, failed or cancelled');
+    for (const k of ['startedAt', 'finishedAt']) if (b[k] && Number.isNaN(Date.parse(b[k]))) throw bad(`\`${k}\` must be an ISO date`);
+    for (const k of ['durationMs', 'tokensIn', 'tokensOut', 'costUsd']) if (b[k] !== undefined && b[k] !== '' && !Number.isFinite(Number(b[k]))) throw bad(`\`${k}\` must be a number`);
+    const logs = Array.isArray(b.logs)
+      ? b.logs.slice(0, 500).map((l) => (typeof l === 'string' ? { t: new Date().toISOString(), level: 'info', msg: l } : { t: l.t || new Date().toISOString(), level: l.level || 'info', msg: String(l.msg ?? l.message ?? '') }))
+      : [];
+
+    const { run, duplicate } = runService.record(agent, {
+      status,
+      input: text(b.input),
+      output: text(b.output),
+      error: text(b.error),
+      durationMs: num(b.durationMs),
+      startedAt: b.startedAt,
+      finishedAt: b.finishedAt,
+      tokensIn: num(b.tokensIn),
+      tokensOut: num(b.tokensOut),
+      costUsd: num(b.costUsd),
+      logs,
+      source: b.source ? String(b.source).slice(0, 200) : null,
+      externalId: b.externalId ? String(b.externalId).slice(0, 200) : null,
+    });
+    res.status(duplicate ? 200 : 201).json({ id: run.id, status: run.status, duplicate });
   });
 
   api.use(requireApiKey);
@@ -112,28 +172,46 @@ export function createApi({ store, bus, runService }) {
   }))));
 
   // ---- Agents -------------------------------------------------------------
-  api.get('/agents', (req, res) => res.json(store.list('agents')));
+  const withSchedule = (a) => ({ ...a, schedule: a.schedule ? { ...a.schedule, ...(describeSchedule(a) || { nextRunAt: null }) } : null });
+  api.get('/agents', (req, res) => res.json(store.list('agents').map(withSchedule)));
+
+  api.get('/starter-agents', (req, res) => {
+    const installed = new Set(store.list('agents').map((a) => a.starterId));
+    res.json(STARTERS.map(({ schedule, ...s }) => ({ ...s, schedule: schedule(), installed: installed.has(s.starterId) })));
+  });
+  // Adds any starter agents you don't have yet (optionally only `ids`).
+  api.post('/starter-agents', (req, res) => {
+    const created = installStarters({ store, newToken, ids: Array.isArray(req.body?.ids) ? req.body.ids : undefined });
+    for (const a of created) bus.publish('agent.created', a);
+    res.status(201).json(created.map(withSchedule));
+  });
 
   api.post('/agents', (req, res) => {
     const a = validateAgent(req.body);
     const now = new Date().toISOString();
-    const agent = store.insert('agents', { id: store.newId('agt'), config: {}, tags: [], ...a, createdAt: now, updatedAt: now });
+    const agent = store.insert('agents', { id: store.newId('agt'), config: {}, tags: [], schedule: null, ...a, ingestToken: newToken(), createdAt: now, updatedAt: now });
     bus.publish('agent.created', agent);
-    res.status(201).json(agent);
+    res.status(201).json(withSchedule(agent));
   });
 
   api.get('/agents/:id', (req, res) => {
     const agent = store.get('agents', req.params.id);
     if (!agent) throw notFound('Agent');
-    res.json(agent);
+    res.json(withSchedule(agent));
+  });
+
+  api.post('/agents/:id/ingest-token', (req, res) => {
+    if (!store.get('agents', req.params.id)) throw notFound('Agent');
+    res.json({ ingestToken: store.update('agents', req.params.id, { ingestToken: newToken() }).ingestToken });
   });
 
   api.patch('/agents/:id', (req, res) => {
-    if (!store.get('agents', req.params.id)) throw notFound('Agent');
-    const patch = validateAgent(req.body, { partial: true });
+    const current = store.get('agents', req.params.id);
+    if (!current) throw notFound('Agent');
+    const patch = validateAgent({ runner: current.runner, ...req.body }, { partial: true });
     const agent = store.update('agents', req.params.id, { ...patch, updatedAt: new Date().toISOString() });
     bus.publish('agent.updated', agent);
-    res.json(agent);
+    res.json(withSchedule(agent));
   });
 
   api.delete('/agents/:id', (req, res) => {
@@ -150,6 +228,7 @@ export function createApi({ store, bus, runService }) {
   api.post('/agents/:id/runs', async (req, res) => {
     const agent = store.get('agents', req.params.id);
     if (!agent) throw notFound('Agent');
+    if (agent.runner === 'external') throw bad('This agent runs outside the dashboard; report its runs to /api/v1/ingest/:agentId instead');
     const { input = '', wait = false, source = null } = req.body || {};
     const trigger = req.get('x-agent-dashboard-client') === 'ui' ? 'dashboard' : 'api';
     const run = runService.start(agent, { input, trigger, source });

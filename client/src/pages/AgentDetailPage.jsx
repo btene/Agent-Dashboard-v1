@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useApi, useLiveEvents, useThrottled } from '../lib/hooks.js';
 import { dateTime } from '../lib/format.js';
+import { describeCron } from '../lib/schedule.js';
+import ReportPanel from '../components/ReportPanel.jsx';
 import { ErrorBox, RunnerBadge } from '../components/ui.jsx';
 import AgentForm from '../components/AgentForm.jsx';
 import RunsTable from './RunsTable.jsx';
@@ -46,6 +48,8 @@ export default function AgentDetailPage() {
   if (agent.error) return <ErrorBox error={agent.error} />;
   const a = agent.data;
   if (!a) return <div className="muted">Loading…</div>;
+  const external = a.runner === 'external';
+  const report = <ReportPanel agent={a} onTokenChange={agent.reload} />;
 
   return (
     <>
@@ -56,7 +60,13 @@ export default function AgentDetailPage() {
             <div className="muted small"><Link to="/agents">Agents</Link> /</div>
             <h1>{a.name}</h1>
             <p>{a.description}</p>
-            <div className="row" style={{ marginTop: 6 }}><RunnerBadge runner={a.runner} />{a.tags?.map((t) => <span key={t} className="tag">#{t}</span>)}</div>
+            <div className="row" style={{ marginTop: 6 }}>
+              <RunnerBadge runner={a.runner} />
+              {a.schedule?.enabled && <span className="tag" title={`Next run ${dateTime(a.schedule.nextRunAt)} (${a.schedule.timeZone})`}>⏰ {describeCron(a.schedule.cron)}</span>}
+              {a.tags?.map((t) => <span key={t} className="tag">#{t}</span>)}
+            </div>
+            {a.schedule?.enabled && !a.schedule.blocked && <div className="muted small" style={{ marginTop: 4 }}>Next run {dateTime(a.schedule.nextRunAt)} · {a.schedule.timeZone}</div>}
+            {a.schedule?.blocked && !external && <div className="notice small" style={{ marginTop: 8 }}>⚠ Scheduled runs are paused: {a.schedule.blocked}.</div>}
           </div>
         </div>
         <div className="row">
@@ -66,7 +76,8 @@ export default function AgentDetailPage() {
       </div>
 
       <div className="stack">
-        <div className="card card-pad stack">
+        {external && report}
+        {!external && <div className="card card-pad stack">
           <h2>Run this agent</h2>
           <textarea rows={4} value={input} onChange={(e) => setInput(e.target.value)}
             placeholder={a.inputPlaceholder || 'Instructions or data for the agent…'}
@@ -76,7 +87,7 @@ export default function AgentDetailPage() {
             <span className="muted small">⌘/Ctrl + Enter</span>
           </div>
           <ErrorBox error={error} />
-        </div>
+        </div>}
 
         <h2 style={{ marginTop: 8 }}>Last 30 days</h2>
         <KpiTiles data={stats.data} />
@@ -92,16 +103,18 @@ export default function AgentDetailPage() {
           <dl className="kv">
             <dt>Agent ID</dt><dd className="mono">{a.id}</dd>
             <dt>Runner</dt><dd>{a.runner}</dd>
+            <dt>Schedule</dt><dd>{external ? 'Runs elsewhere and reports in' : a.schedule?.enabled ? `${describeCron(a.schedule.cron)} (${a.schedule.cron}, ${a.schedule.timeZone})` : 'Off — runs only when started'}</dd>
             {Object.entries(a.config || {}).map(([k, v]) => (
               <FragmentKV key={k} k={k} v={/key|secret|token|authorization|headers/i.test(k) ? '••••••' : typeof v === 'object' ? JSON.stringify(v) : String(v)} />
             ))}
             <dt>Created</dt><dd>{dateTime(a.createdAt)}</dd>
-            <dt>Run via API</dt>
+            {!external && <><dt>Run via API</dt>
             <dd><pre className="code-block">{`curl -X POST ${window.location.origin}/api/v1/agents/${a.id}/runs \\
   -H 'content-type: application/json' \\
-  -d '{"input": "…", "wait": true}'`}</pre></dd>
+  -d '{"input": "…", "wait": true}'`}</pre></dd></>}
           </dl>
         </div>
+        {!external && report}
       </div>
 
       {editing && <AgentForm agent={a} onClose={() => setEditing(false)} onSaved={agent.reload} />}

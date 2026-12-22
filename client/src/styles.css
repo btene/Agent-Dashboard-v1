@@ -240,3 +240,4 @@ td.wrap { white-space: normal; max-width: 360px; overflow: hidden; text-overflow
 .frame { width: 100%; height: calc(100vh - 140px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .grid-detail { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); align-items: start; }
 @media (max-width: 860px) { .grid-detail { grid-template-columns: 1fr; } }
+.warn-tag { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--text); }

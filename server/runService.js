@@ -95,6 +95,44 @@ export function createRunService({ store, bus }) {
       });
     },
 
+    /**
+     * Record a run that happened outside the dashboard (reported via the
+     * ingest endpoint). Retries with the same `externalId` are de-duplicated.
+     */
+    record(agent, r) {
+      if (r.externalId) {
+        const dup = store.list('runs').find((x) => x.agentId === agent.id && x.externalId === r.externalId);
+        if (dup) return { run: dup, duplicate: true };
+      }
+      const finishedAt = r.finishedAt ? new Date(r.finishedAt) : new Date();
+      const durationMs = r.durationMs ?? (r.startedAt ? finishedAt - new Date(r.startedAt) : 0);
+      const startedAt = r.startedAt ? new Date(r.startedAt) : new Date(finishedAt - durationMs);
+      const run = store.insert('runs', {
+        id: store.newId('run'),
+        agentId: agent.id,
+        agentName: agent.name,
+        status: r.status,
+        input: r.input ?? '',
+        output: r.output ?? null,
+        error: r.error ?? null,
+        logs: r.logs ?? [],
+        trigger: 'external',
+        source: r.source ?? null,
+        externalId: r.externalId ?? null,
+        createdAt: startedAt.toISOString(),
+        startedAt: startedAt.toISOString(),
+        finishedAt: finishedAt.toISOString(),
+        durationMs,
+        tokensIn: r.tokensIn || 0,
+        tokensOut: r.tokensOut || 0,
+        costUsd: r.costUsd || 0,
+      });
+      bus.publish('run.created', run);
+      bus.publish(`run.${run.status}`, run);
+      bus.publish('run.updated', run);
+      return { run, duplicate: false };
+    },
+
     cancel(runId) {
       const run = store.get('runs', runId);
       const controller = active.get(runId);

@@ -1,6 +1,5 @@
-// First-launch demo data so the dashboard and analytics aren't empty.
-// Disable with SEED_DEMO=false. Remove later from Connections → Danger zone,
-// or by deleting the demo agents.
+// Optional fake history for demos: start the server with SEED_DEMO=true on an
+// empty database. Remove it later from Connections → Demo data.
 const DAY = 86_400_000;
 
 const DEMO_AGENTS = [
@@ -11,7 +10,7 @@ const DEMO_AGENTS = [
 ];
 
 export function seedDemo({ store, days = 100, now = Date.now() } = {}) {
-  if (process.env.SEED_DEMO === 'false' || store.list('agents').length) return false;
+  if (process.env.SEED_DEMO !== 'true' || store.list('agents').some((a) => a.demo)) return false;
 
   const created = new Date(now - days * DAY).toISOString();
   const agents = DEMO_AGENTS.map(({ perDay, ...a }) => ({

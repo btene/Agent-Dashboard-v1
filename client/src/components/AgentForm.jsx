@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Modal, ErrorBox } from './ui.jsx';
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
+import { SCHEDULE_PRESETS } from '../lib/schedule.js';
 
-const ICONS = ['🤖', '🔎', '✉️', '📊', '🧾', '🛠️', '📝', '💬', '📈', '🧠', '⚡', '🗂️'];
+const ICONS = ['🤖', '🔎', '✉️', '📊', '🧾', '🛠️', '📝', '💬', '📈', '🧠', '⚡', '🗂️', '🩺', '📰', '☀️', '🔗', '📣', '💰'];
 
 function initialConfig(runner, existing) {
   const cfg = {};
@@ -24,7 +25,15 @@ export default function AgentForm({ agent, onClose, onSaved }) {
     tags: (agent?.tags || []).join(', '),
     runner: agent?.runner || 'http',
     inputPlaceholder: agent?.inputPlaceholder || '',
+    defaultInput: agent?.defaultInput || '',
   });
+  const [schedule, setSchedule] = useState({
+    enabled: Boolean(agent?.schedule?.enabled),
+    cron: agent?.schedule?.cron || '*/15 * * * *',
+    input: agent?.schedule?.input || '',
+  });
+  const isPreset = SCHEDULE_PRESETS.some((p) => p.cron === schedule.cron);
+  const [customCron, setCustomCron] = useState(!isPreset);
   const [config, setConfig] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -50,6 +59,7 @@ export default function AgentForm({ agent, onClose, onSaved }) {
         ...form,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
         config: outConfig,
+        schedule: form.runner === 'external' ? null : schedule,
       };
       const saved = agent ? await api(`/agents/${agent.id}`, { method: 'PATCH', body }) : await api('/agents', { method: 'POST', body });
       onSaved?.(saved);
@@ -68,7 +78,7 @@ export default function AgentForm({ agent, onClose, onSaved }) {
         <div className="form-row" style={{ gridTemplateColumns: '1fr auto' }}>
           <label className="field">Name<input value={form.name} onChange={set('name')} placeholder="e.g. Lead Researcher" autoFocus /></label>
           <label className="field">Icon
-            <select value={form.icon} onChange={set('icon')} style={{ width: 72 }}>{ICONS.map((i) => <option key={i}>{i}</option>)}</select>
+            <select value={form.icon} onChange={set('icon')} style={{ width: 72 }}>{[...new Set([form.icon, ...ICONS])].map((i) => <option key={i}>{i}</option>)}</select>
           </label>
         </div>
         <label className="field">Description<input value={form.description} onChange={set('description')} placeholder="What does this agent do?" /></label>
@@ -95,9 +105,45 @@ export default function AgentForm({ agent, onClose, onSaved }) {
           </label>
         ))}
 
-        <label className="field">Input hint <span className="hint">Placeholder shown in the run box</span>
-          <input value={form.inputPlaceholder} onChange={set('inputPlaceholder')} placeholder="e.g. Company name or URL" />
-        </label>
+        {form.runner === 'external' ? (
+          <div className="notice small">After saving, open the agent to copy its <strong>report URL</strong>. Paste it into the tool that runs your agent (n8n, Zapier, Make, a script) as the last step, and every run will show up here.</div>
+        ) : (
+          <>
+            <label className="field">Input hint <span className="hint">Placeholder shown in the run box</span>
+              <input value={form.inputPlaceholder} onChange={set('inputPlaceholder')} placeholder="e.g. Company name or URL" />
+            </label>
+
+            <fieldset className="card card-pad form" style={{ margin: 0 }}>
+              <label className="check" style={{ fontWeight: 600 }}>
+                <input type="checkbox" checked={schedule.enabled} onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })} />
+                Run automatically on a schedule
+              </label>
+              {schedule.enabled && (
+                <>
+                  <label className="field">How often
+                    <select value={customCron ? 'custom' : schedule.cron}
+                      onChange={(e) => {
+                        if (e.target.value === 'custom') { setCustomCron(true); return; }
+                        setCustomCron(false);
+                        setSchedule({ ...schedule, cron: e.target.value });
+                      }}>
+                      {SCHEDULE_PRESETS.map((p) => <option key={p.cron} value={p.cron}>{p.label}</option>)}
+                      <option value="custom">Custom (cron)…</option>
+                    </select>
+                  </label>
+                  {customCron && (
+                    <label className="field">Cron expression <span className="hint">minute hour day month weekday, e.g. <code>30 7 * * 1-5</code> = weekdays at 7:30</span>
+                      <input className="mono" value={schedule.cron} onChange={(e) => setSchedule({ ...schedule, cron: e.target.value })} />
+                    </label>
+                  )}
+                  <label className="field">Input for scheduled runs <span className="hint">Optional</span>
+                    <textarea rows={2} value={schedule.input} onChange={(e) => setSchedule({ ...schedule, input: e.target.value })} placeholder={form.defaultInput || ''} />
+                  </label>
+                </>
+              )}
+            </fieldset>
+          </>
+        )}
         <ErrorBox error={error || runners.error} />
       </div>
     </Modal>
