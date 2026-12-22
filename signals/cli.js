@@ -6,6 +6,9 @@
 //   npm run signals:grade -- [--top 15] [--verbose] [--include-synthetic] [--now 2026-12-18]
 //   npm run signals:demo      (synthetic data in data/signals-demo/, never mixed with the real store)
 //   npm run signals:report -- [--demo]   static HTML report next to opportunities.json
+//   npm run signals:refresh   ingest data/signals/inbox/*.csv, grade, report (daily)
+//   npm run signals:digest -- [--demo] [--notify]   weekly digest; posts to SIGNALS_DIGEST_WEBHOOK only on alert
+//   npm run signals:eval -- [--update-baseline]     tagging/clustering quality vs signals/eval/baseline.json
 import fs from 'node:fs';
 import path from 'node:path';
 import { runIngest } from './pipeline.js';
@@ -13,6 +16,9 @@ import { loadStore, signalsDir } from './store.js';
 import { runGrade } from './opportunities.js';
 import { generateSyntheticCsv } from './synthetic.js';
 import { writeReport } from './report.js';
+import { runRefresh } from './refresh.js';
+import { runDigest, notify } from './digest.js';
+import { evaluate, loadBaseline, saveBaseline, compareToBaseline, BASELINE_FILE, MAX_DROP } from './eval.js';
 
 function parseArgs(argv) {
   const args = { map: {} };
@@ -26,6 +32,8 @@ function parseArgs(argv) {
     else if (a === '--include-synthetic') args.includeSynthetic = true;
     else if (a === '--verbose') args.verbose = true;
     else if (a === '--demo') args.demo = true;
+    else if (a === '--notify') args.notify = true;
+    else if (a === '--update-baseline') args.updateBaseline = true;
     else if (a === '--top') args.top = Number(next());
     else if (a === '--now') args.now = Date.parse(next());
     else if (a === '--map') {
@@ -88,8 +96,51 @@ function printCallList(result, { top = 15, verbose = false } = {}) {
   if (result.file) console.log(`Wrote ${result.file}`);
 }
 
-try {
+function printEval(r, cmp) {
+  console.log(`Eval: ${r.items} hand-labelled items, tagger ${r.taggerVersion}`);
+  console.log('metric                       now    baseline');
+  for (const [k, v] of Object.entries(r.metrics)) {
+    const b = cmp.baseline?.metrics?.[k];
+    const flag = cmp.regressions.some((x) => x.metric === k) ? '  REGRESSED' : cmp.improvements.some((x) => x.metric === k) ? '  improved' : '';
+    console.log(`${k.padEnd(28)} ${v.toFixed(3)}  ${b == null ? '  —  ' : b.toFixed(3)}${flag}`);
+  }
+  console.log('\nper category (support / precision / recall):');
+  for (const [c, m] of Object.entries(r.perCategory)) console.log(`  ${c.padEnd(18)} ${String(m.support).padStart(3)}  P ${m.precision.toFixed(2)}  R ${m.recall.toFixed(2)}`);
+  console.log(`\n${r.errors.length} items with a wrong main category, kind or severity. First 10:`);
+  for (const e of r.errors.slice(0, 10)) console.log(`  ${e.id} gold ${e.gold.primary}/${e.gold.kind}/${e.gold.severity}  got ${e.pred.primary}/${e.pred.kind}/${e.pred.severity}  "${e.text.slice(0, 70)}"`);
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.command === 'refresh') {
+    const r = runRefresh({ includeSynthetic: args.includeSynthetic, log: (m) => console.log(m) });
+    console.log(`refresh done: ${r.ingested.length} file(s), ${r.openProblems} open problems`);
+    if (r.ingested.some((f) => f.error)) process.exitCode = 1;
+    return;
+  }
+  if (args.command === 'digest') {
+    const dir = args.demo ? path.resolve(process.env.DATA_DIR || 'data', 'signals-demo') : signalsDir();
+    const out = runDigest({ dir });
+    console.log(out.markdown);
+    console.log(`Wrote ${out.file}`);
+    if (args.notify) console.log('notify:', JSON.stringify(await notify(out)));
+    return;
+  }
+  if (args.command === 'eval') {
+    const r = evaluate();
+    const baseline = loadBaseline();
+    const cmp = { baseline, ...compareToBaseline(r, baseline) };
+    printEval(r, cmp);
+    if (args.updateBaseline) { saveBaseline(r); console.log(`\nBaseline updated: ${BASELINE_FILE}`); return; }
+    if (!baseline) console.log('\nNo baseline yet. Run with --update-baseline to record one.');
+    else if (!cmp.ok) { console.log(`\nFAIL: ${cmp.regressions.length} metric(s) dropped more than ${MAX_DROP} below baseline.`); process.exitCode = 1; }
+    else console.log('\nOK: no metric dropped more than ' + MAX_DROP + ' below baseline.');
+    return;
+  }
+  legacy(args);
+}
+
+function legacy(args) {
   if (args.command === 'stats') stats();
   else if (args.command === 'grade') {
     printCallList(runGrade({ includeSynthetic: args.includeSynthetic, now: args.now || Date.now() }), args);
@@ -115,7 +166,9 @@ try {
     const { run } = runIngest({ file: args.file, source: args.source, columnOverrides: args.map, dryRun: args.dryRun, synthetic: args.synthetic });
     printSteps(run);
   }
-} catch (err) {
+}
+
+main().catch((err) => {
   console.error(`error: ${err.message}`);
   process.exit(1);
-}
+});

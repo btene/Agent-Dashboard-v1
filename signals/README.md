@@ -1,4 +1,4 @@
-# User-signal pipeline: ingestion, grading and dashboard (Phases 1–3)
+# User-signal pipeline: ingestion, grading, dashboard and automation (Phases 1–4)
 
 Turns exports of user feedback (support tickets, in-app feedback, cancellation surveys, feature requests) into one normalized, anonymized, tagged store. Later phases cluster and grade these signals into a ranked product call list.
 
@@ -143,3 +143,79 @@ A **Real data / Synthetic demo** switch picks the dataset. The two are never mer
 - `GET /api/v1/opportunities/research?limit=5`
 
 **Static report:** `npm run signals:report` writes one self-contained HTML file with no scripts and no external assets. It has the same headline, call list, breakdowns, research list and `<details>` drill-downs, and is safe to attach or share.
+
+## Phase 4: automation, digest and eval
+
+### Cadence
+
+| Job | When | Command |
+|---|---|---|
+| Refresh: ingest any CSVs in `data/signals/inbox/`, re-grade, rewrite the report, save a dated snapshot | daily | `npm run signals:refresh` |
+| Digest: compare with the snapshot from at least 6 days ago | weekly | `npm run signals:digest -- --notify` |
+| Eval: tagging and clustering quality vs the committed baseline | on every change to rules, prompts or models (CI runs it on every push) | `npm run signals:eval` |
+
+Re-grading runs daily even without new files, because trends and "moved recently" depend on the date.
+
+**Inbox naming:** `data/signals/inbox/<source>--<anything>.csv` sets the source (e.g. `intercom--2026-12-21.csv`, `cancel_survey--dec.csv`). Other names get the source `csv`. Processed files move to `inbox/processed/`. A file that fails (e.g. a missing required column) stays in the inbox and the command exits 1. Ingestion is idempotent, so dropping the same export twice changes nothing.
+
+**Option A: inside the dashboard server (off by default).**
+
+```
+SIGNALS_SCHEDULE=on          # turn it on
+SIGNALS_REFRESH_HOUR=6       # UTC hour; refresh runs once a day at/after it
+SIGNALS_DIGEST_DAY=1         # UTC weekday for the digest (0 = Sunday)
+SIGNALS_DIGEST_WEBHOOK=...   # optional, Slack-compatible; posted only when the digest alerts
+```
+
+The server checks every 10 minutes and records runs in `data/signals/schedule.json`, so a restart doesn't repeat a job. Errors are recorded there too.
+
+**Option B: cron** (on a machine that has the repo and `data/`):
+
+```
+0 6 * * *  cd /path/to/Agent-Dashboard-v1 && npm run -s signals:refresh >> data/signals/cron.log 2>&1
+30 6 * * 1 cd /path/to/Agent-Dashboard-v1 && npm run -s signals:digest -- --notify >> data/signals/cron.log 2>&1
+```
+
+Real data is never processed in GitHub Actions: it lives in the git-ignored `data/` folder. `.github/workflows/test.yml` runs only the tests and the eval, on committed synthetic fixtures.
+
+### Weekly digest: alert only on meaningful change
+
+Output goes to `data/signals/digests/<date>.md` and `.json`. It contains labels, grades and counts only, never user text. The webhook fires only when `alert` is true. Otherwise the digest says "No meaningful change this week" and nothing is sent.
+
+| Rule | Fires when |
+|---|---|
+| New problem | first seen since last week, still open, ≥ 5 distinct users |
+| Spike | last week's reports ≥ 5 **and** ≥ 2.5× the average of the 4 weeks before. A release is named only if one app version is ≥ 60% of the problem's last 14 days **and** ≥ 25 points above that version's share across all problems in the same 14 days. This is a hint to check, not a cause. |
+| Grade crossed | the grade crossed 55 (B) or 70 (A), in either direction |
+| Reopened | a problem marked shipped is receiving new open reports |
+| Shipped | a problem's stage became shipped, so confirm the fix and close the records |
+
+Growth of ≥ 5 users and ≥ 20% is listed under "Growing (context, no alert)". Thresholds live in `RULES` in `digest.js`. The first run has no earlier snapshot, so it only sets the baseline.
+
+**Gap:** the digest knows a fix shipped only from the `stage` column in your exports. There is no release log or changelog in this repo. If one exists, add it as a source so "shipped" doesn't depend on someone updating tickets.
+
+### Eval set
+
+`signals/eval/labeled.jsonl` has 60 items, each with the expected `pain` categories, `kind`, `severity` and a `problem` id (same id = same underlying problem). `npm run signals:eval` reports:
+
+- pain-category precision, recall and F1 (micro), plus per-category scores
+- main-category, kind and severity accuracy, with confusion matrices
+- clustering pairwise precision, recall and F1 (do reports with the same `problem` land in the same cluster?)
+
+The command fails (exit 1) if any metric drops more than 0.03 below `signals/eval/baseline.json`. After an intended change, run `npm run signals:eval -- --update-baseline` and commit the new baseline alongside the change. To test a model- or prompt-based tagger, call `evaluate(labels, { tagFn })` with a function returning `{ pain, kind, severity }`.
+
+**Important limits of this eval set:**
+
+- **The texts are synthetic.** They were written for this repo, deliberately phrased differently from the demo generator. They are not real user feedback.
+- **The labels are not independent.** The same author (an AI assistant) wrote the labels and the tagger rules. Treat the scores as a regression alarm, not a measure of real-world quality.
+- **Next step:** draw a random sample of 100–200 real, anonymized signals once real data exists. Have two people label it separately, check their agreement, then replace this file.
+
+**Current baseline (`rules-v1`)** shows the rule tagger generalizes poorly to new phrasing:
+
+- main category: 0.53
+- pain F1: 0.54, with high precision (≈1.0 for most categories) and low recall
+- kind: 0.13 (almost everything comes out `unclear`)
+- severity: 0.43 (most heavy and blocker reports are called `annoyance`)
+- cluster pairs: F1 0.29 (precision 0.62, recall 0.19)
+
+In practice, rankings from rules-v1 *under-count* problems described in unfamiliar words, which pile up in "Other". It is precise about what it does tag. Severity and the bug-vs-request split are not reliable yet, so the grade's severity line should be read with that in mind. The rules were deliberately **not** tuned to this set: doing so would make the eval measure nothing. The next improvement is a better tagger (e.g. an LLM classifier) scored on human labels.

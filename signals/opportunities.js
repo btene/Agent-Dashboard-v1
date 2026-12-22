@@ -148,6 +148,7 @@ export function buildOpportunities(signals, { now = Date.now(), judgments = load
       sources: countBy(c.members, (s) => s.source),
       languages: countBy(c.members, (s) => s.lang),
       appVersions: countBy(c.members.filter((s) => s.appVersion), (s) => s.appVersion),
+      appVersionsLast14: countBy(c.members.filter((s) => s.appVersion && Date.parse(s.createdAt) > now - 14 * DAY), (s) => s.appVersion),
       kinds: countBy(c.members, (s) => s.tags.kind),
       jtbd: countBy(c.members, (s) => s.tags.jtbd),
       consentedForResearch: c.members.filter((s) => s.researchConsent).length,
@@ -189,8 +190,33 @@ export function runGrade({ dir = signalsDir(), now = Date.now(), includeSyntheti
     fs.writeFileSync(file + '.tmp', JSON.stringify(result, null, 1));
     fs.renameSync(file + '.tmp', file);
     result.file = file;
+    result.snapshotFile = writeSnapshot(result, dir);
   }
   return result;
+}
+
+/**
+ * A small per-day summary of every opportunity, kept so the weekly digest can
+ * say what changed. One file per day (a later run the same day replaces it).
+ */
+export function snapshotOf(result) {
+  return {
+    generatedAt: result.generatedAt,
+    includesSynthetic: result.includesSynthetic,
+    opportunities: result.opportunities.map((o) => ({
+      id: o.id, key: o.key, label: o.label, total: o.grade.total, letter: o.grade.letter,
+      users: o.evidence.users, reports: o.evidence.reports, last30: o.grade.trend.last30,
+      stage: o.stage, open: o.open, reopened: Boolean(o.stageNote),
+    })),
+  };
+}
+
+export function writeSnapshot(result, dir) {
+  const hist = path.join(dir, 'history');
+  fs.mkdirSync(hist, { recursive: true });
+  const file = path.join(hist, `${result.generatedAt.slice(0, 10)}.json`);
+  fs.writeFileSync(file, JSON.stringify(snapshotOf(result)));
+  return file;
 }
 
 export { STAGE_ORDER };

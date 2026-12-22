@@ -1,0 +1,60 @@
+{"id":"e01","text":"Every time I say our CEO's surname it types something completely different. I've corrected it fifty times.","pain":["personalization","accuracy"],"kind":"bug","severity":"heavy","problem":"custom-vocabulary"}
+{"id":"e02","text":"Is there a way to add words it should always recognize? Our product is called Zyntrex and it never gets it.","pain":["personalization"],"kind":"missing_capability","severity":"annoyance","problem":"custom-vocabulary"}
+{"id":"e03","text":"Medical terms come out garbled. I'm a nurse and I need it to know drug names.","pain":["personalization","accuracy"],"kind":"missing_capability","severity":"heavy","problem":"custom-vocabulary"}
+{"id":"e04","text":"It doesn't know Kubernetes, kubectl, or any of the tools I talk about all day.","pain":["personalization","accuracy"],"kind":"bug","severity":"heavy","problem":"custom-vocabulary"}
+{"id":"e05","text":"Please let me upload a list of names from my contacts so it spells them right.","pain":["personalization"],"kind":"missing_capability","severity":"annoyance","problem":"custom-vocabulary"}
+{"id":"e06","text":"Since yesterday's update there's a 4-5 second pause before anything shows up. It was instant last week.","pain":["latency"],"kind":"bug","severity":"heavy","problem":"latency-regression"}
+{"id":"e07","text":"Ever since version 2.1 it has been really laggy on my PC.","pain":["latency"],"kind":"bug","severity":"heavy","problem":"latency-regression"}
+{"id":"e08","text":"The new build is so slow I've gone back to typing.","pain":["latency"],"kind":"bug","severity":"blocker","problem":"latency-regression"}
+{"id":"e09","text":"Transcription takes forever to come back on hotel wifi.","pain":["latency"],"kind":"bug","severity":"annoyance","problem":"latency-network"}
+{"id":"e10","text":"When my connection is weak it just spins and nothing comes back.","pain":["latency"],"kind":"bug","severity":"blocker","problem":"latency-network"}
+{"id":"e11","text":"When I list items it writes them as one run-on sentence instead of bullets.","pain":["formatting"],"kind":"bug","severity":"annoyance","problem":"list-formatting"}
+{"id":"e12","text":"Would be nice if saying 'new line' actually started a new line.","pain":["formatting","editing_commands"],"kind":"missing_capability","severity":"annoyance","problem":"list-formatting"}
+{"id":"e13","text":"Numbered steps never come out numbered, I fix them by hand in every doc.","pain":["formatting"],"kind":"bug","severity":"heavy","problem":"list-formatting"}
+{"id":"e14","text":"It adds periods in the middle of my sentences when I pause to think.","pain":["formatting"],"kind":"bug","severity":"heavy","problem":"punctuation"}
+{"id":"e15","text":"Capitalization is random, it capitalizes words mid-sentence.","pain":["formatting"],"kind":"bug","severity":"annoyance","problem":"punctuation"}
+{"id":"e16","text":"In Cursor the text goes into the wrong pane or disappears.","pain":["app_compatibility"],"kind":"bug","severity":"blocker","problem":"ide-insertion"}
+{"id":"e17","text":"Dictating into the VS Code integrated terminal does nothing at all.","pain":["app_compatibility"],"kind":"bug","severity":"blocker","problem":"ide-insertion"}
+{"id":"e18","text":"JetBrains IDEs don't receive the text, I have to paste manually.","pain":["app_compatibility"],"kind":"bug","severity":"heavy","problem":"ide-insertion"}
+{"id":"e19","text":"In Google Docs it sometimes pastes my text twice.","pain":["app_compatibility"],"kind":"bug","severity":"annoyance","problem":"docs-insertion"}
+{"id":"e20","text":"Text lands in the wrong spot in Google Docs if I've clicked around.","pain":["app_compatibility"],"kind":"bug","severity":"annoyance","problem":"docs-insertion"}
+{"id":"e21","text":"Our legal team needs a guarantee that audio is never stored on your servers before we can use it.","pain":["privacy"],"kind":"missing_capability","severity":"blocker","problem":"privacy-compliance"}
+{"id":"e22","text":"Do you have a BAA? We're a clinic and can't use it otherwise.","pain":["privacy"],"kind":"missing_capability","severity":"blocker","problem":"privacy-compliance"}
+{"id":"e23","text":"I'd pay extra for a version that runs entirely on my laptop without internet.","pain":["privacy"],"kind":"missing_capability","severity":"annoyance","problem":"offline-mode"}
+{"id":"e24","text":"I travel a lot and need it to work offline on planes.","pain":["privacy","platform_gaps"],"kind":"missing_capability","severity":"heavy","problem":"offline-mode"}
+{"id":"e25","text":"$15 a month is a lot for something I use a few times a day.","pain":["pricing"],"kind":"unclear","severity":"annoyance","problem":"price"}
+{"id":"e26","text":"Cancelling, the student price would make this a no-brainer though.","pain":["pricing"],"kind":"missing_capability","severity":"blocker","problem":"price"}
+{"id":"e27","text":"The free tier runs out by Tuesday every week.","pain":["pricing"],"kind":"unclear","severity":"heavy","problem":"price"}
+{"id":"e28","text":"I installed it and nothing happened when I pressed the key. No idea what I was supposed to do.","pain":["onboarding"],"kind":"bug","severity":"blocker","problem":"first-run"}
+{"id":"e29","text":"The mic permission popup never appeared so it couldn't hear me.","pain":["onboarding"],"kind":"bug","severity":"blocker","problem":"first-run"}
+{"id":"e30","text":"Took me 20 minutes to realize I had to hold the function key, the tutorial didn't say.","pain":["onboarding"],"kind":"unclear","severity":"annoyance","problem":"first-run"}
+{"id":"e31","text":"Any chance of an Android keyboard? I'd use it on my phone constantly.","pain":["platform_gaps"],"kind":"missing_capability","severity":"annoyance","problem":"android"}
+{"id":"e32","text":"I switched to an Android phone and lost Flow, please build it.","pain":["platform_gaps"],"kind":"missing_capability","severity":"heavy","problem":"android"}
+{"id":"e33","text":"Need this on my Chromebook for school.","pain":["platform_gaps"],"kind":"missing_capability","severity":"annoyance","problem":"chromebook"}
+{"id":"e34","text":"I want to highlight a paragraph and say 'make this friendlier'.","pain":["editing_commands"],"kind":"missing_capability","severity":"annoyance","problem":"voice-rewrite"}
+{"id":"e35","text":"Let me tell it to shorten what I just wrote, it's always too wordy.","pain":["editing_commands"],"kind":"missing_capability","severity":"annoyance","problem":"voice-rewrite"}
+{"id":"e36","text":"I can't undo a dictation by voice, I have to reach for cmd-z which defeats the point.","pain":["editing_commands"],"kind":"missing_capability","severity":"heavy","problem":"voice-undo"}
+{"id":"e37","text":"Saying 'scratch that' just types the words scratch that.","pain":["editing_commands"],"kind":"bug","severity":"annoyance","problem":"voice-undo"}
+{"id":"e38","text":"It stops listening after about two minutes, so I can't draft a full memo.","pain":["long_form"],"kind":"bug","severity":"heavy","problem":"long-cutoff"}
+{"id":"e39","text":"Lost a 10 minute dictation when it timed out. Nothing saved.","pain":["long_form"],"kind":"bug","severity":"blocker","problem":"long-cutoff"}
+{"id":"e40","text":"Can it sit in on my Zoom calls and write up who said what?","pain":["meetings"],"kind":"missing_capability","severity":"annoyance","problem":"meeting-notes"}
+{"id":"e41","text":"The meeting summary mixed up which speaker said what.","pain":["meetings"],"kind":"bug","severity":"heavy","problem":"meeting-notes"}
+{"id":"e42","text":"I have MS and my hands shake; this is how I write now. Please don't break the hotkey again.","pain":["accessibility"],"kind":"bug","severity":"heavy","problem":"a11y-reliance"}
+{"id":"e43","text":"With my tendonitis I need a way to trigger it without holding a key.","pain":["accessibility"],"kind":"missing_capability","severity":"heavy","problem":"a11y-trigger"}
+{"id":"e44","text":"A hands-free wake word would help people like me who can't press keys.","pain":["accessibility","editing_commands"],"kind":"missing_capability","severity":"heavy","problem":"a11y-trigger"}
+{"id":"e45","text":"I speak Hindi and English in the same sentence and it gives up.","pain":["multilingual"],"kind":"bug","severity":"heavy","problem":"code-switching"}
+{"id":"e46","text":"Mixing French and English in one message produces nonsense.","pain":["multilingual","accuracy"],"kind":"bug","severity":"heavy","problem":"code-switching"}
+{"id":"e47","text":"Es muy bueno pero a veces confunde palabras cuando hablo rápido.","pain":["accuracy"],"kind":"bug","severity":"annoyance","problem":"accuracy-fast-speech"}
+{"id":"e48","text":"Please support Polish, it's my first language.","pain":["multilingual"],"kind":"missing_capability","severity":"annoyance","problem":"language-support"}
+{"id":"e49","text":"My Scottish accent seems to confuse it a lot.","pain":["accuracy"],"kind":"bug","severity":"heavy","problem":"accent-accuracy"}
+{"id":"e50","text":"With a strong Nigerian accent half my words are wrong.","pain":["accuracy"],"kind":"bug","severity":"heavy","problem":"accent-accuracy"}
+{"id":"e51","text":"It hears the TV in the background and types that too.","pain":["accuracy"],"kind":"bug","severity":"annoyance","problem":"background-noise"}
+{"id":"e52","text":"In an open-plan office it picks up my colleagues.","pain":["accuracy"],"kind":"bug","severity":"heavy","problem":"background-noise"}
+{"id":"e53","text":"Honestly the best purchase I've made this year.","pain":["other"],"kind":"praise","severity":"annoyance","problem":"praise"}
+{"id":"e54","text":"Flow has saved my wrists, thank you!","pain":["accessibility"],"kind":"praise","severity":"annoyance","problem":"praise"}
+{"id":"e55","text":"The keyboard shortcut collides with my Raycast hotkey.","pain":["other"],"kind":"bug","severity":"annoyance","problem":"hotkey-conflict"}
+{"id":"e56","text":"Fn key conflicts with my external keyboard's media keys.","pain":["other"],"kind":"bug","severity":"annoyance","problem":"hotkey-conflict"}
+{"id":"e57","text":"It should learn how I write emails and match my tone.","pain":["personalization"],"kind":"missing_capability","severity":"annoyance","problem":"style-matching"}
+{"id":"e58","text":"Output sounds too formal for Slack, I want it casual like me.","pain":["personalization","formatting"],"kind":"missing_capability","severity":"annoyance","problem":"style-matching"}
+{"id":"e59","text":"The app crashes on launch since I upgraded to the latest macOS.","pain":["other"],"kind":"bug","severity":"blocker","problem":"crash-on-launch"}
+{"id":"e60","text":"After updating my OS Flow quits immediately when opened.","pain":["other"],"kind":"bug","severity":"blocker","problem":"crash-on-launch"}
