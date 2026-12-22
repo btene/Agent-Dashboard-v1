@@ -8,6 +8,7 @@
 //   npm run signals:report -- [--demo]   static HTML report next to opportunities.json
 //   npm run signals:refresh   ingest data/signals/inbox/*.csv, grade, report (daily)
 //   npm run signals:digest -- [--demo] [--notify]   weekly digest; posts to SIGNALS_DIGEST_WEBHOOK only on alert
+//   npm run signals:memo -- [--demo]               Phase 5 strategy memo from graded evidence
 //   npm run signals:eval -- [--update-baseline]     tagging/clustering quality vs signals/eval/baseline.json
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ import { runGrade } from './opportunities.js';
 import { generateSyntheticCsv } from './synthetic.js';
 import { writeReport } from './report.js';
 import { runRefresh } from './refresh.js';
+import { runMemo } from './memo.js';
 import { runDigest, notify } from './digest.js';
 import { evaluate, loadBaseline, saveBaseline, compareToBaseline, BASELINE_FILE, MAX_DROP } from './eval.js';
 
@@ -124,6 +126,13 @@ async function main() {
     console.log(out.markdown);
     console.log(`Wrote ${out.file}`);
     if (args.notify) console.log('notify:', JSON.stringify(await notify(out)));
+    return;
+  }
+  if (args.command === 'memo') {
+    const dir = args.demo ? path.resolve(process.env.DATA_DIR || 'data', 'signals-demo') : signalsDir();
+    const out = runMemo({ dir, evalBaselineFile: BASELINE_FILE });
+    console.log(out.markdown);
+    console.log(`Wrote ${out.file}`);
     return;
   }
   if (args.command === 'eval') {

@@ -16,7 +16,8 @@
     "signals:report": "node signals/cli.js report",
     "signals:refresh": "node signals/cli.js refresh",
     "signals:digest": "node signals/cli.js digest",
-    "signals:eval": "node signals/cli.js eval"
+    "signals:eval": "node signals/cli.js eval",
+    "signals:memo": "node signals/cli.js memo"
   },
   "engines": {
     "node": ">=20"

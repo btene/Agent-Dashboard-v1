@@ -219,3 +219,14 @@ The command fails (exit 1) if any metric drops more than 0.03 below `signals/eva
 - cluster pairs: F1 0.29 (precision 0.62, recall 0.19)
 
 In practice, rankings from rules-v1 *under-count* problems described in unfamiliar words, which pile up in "Other". It is precise about what it does tag. Severity and the bug-vs-request split are not reliable yet, so the grade's severity line should be read with that in mind. The rules were deliberately **not** tuned to this set: doing so would make the eval measure nothing. The next improvement is a better tagger (e.g. an LLM classifier) scored on human labels.
+
+## Phase 5: strategy memo
+
+`npm run signals:memo` writes `data/signals/strategy-memo.md` from `opportunities.json` only. It has four sections:
+
+1. jobs vs where they break
+2. bets ranked by evidence strength, with kill rules
+3. the #1 bet's prototype, metric and cheapest experiment
+4. what not to build
+
+Bet definitions, plans and kill rules are in `BETS` in `memo.js`, labelled as plans. Every number links to a graded problem. With no data, every section says "unknown". `--demo` renders the synthetic dataset with a banner. The current written memo, with the state of evidence, is in `docs/strategy-memo.md`.
