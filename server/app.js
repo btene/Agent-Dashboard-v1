@@ -8,14 +8,28 @@ import { createRunService } from './runService.js';
 import { createApi } from './api.js';
 import { attachWebhooks } from './webhooks.js';
 import { seedDemo } from './seed.js';
+import { installStarters } from './starters.js';
+import { createScheduler } from './scheduler.js';
+import { newToken } from './api.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ store = createStore(), seed = true } = {}) {
+export function createApp({ store = createStore(), seed = true, schedule = true } = {}) {
   const bus = createBus();
   const runService = createRunService({ store, bus });
-  if (seed) seedDemo({ store });
+  if (seed) {
+    // Install the real starter agents once (deleting them later sticks).
+    if (process.env.SEED_STARTERS !== 'false' && !store.get('settings', 'starters')) {
+      installStarters({ store, newToken });
+      store.insert('settings', { id: 'starters', installedAt: new Date().toISOString() });
+    }
+    seedDemo({ store });
+  }
+  // Every agent gets a token for reporting runs from outside.
+  for (const a of store.list('agents')) if (!a.ingestToken) store.update('agents', a.id, { ingestToken: newToken() });
   attachWebhooks({ store, bus });
+  const scheduler = createScheduler({ store, runService });
+  if (schedule) scheduler.start();
 
   const app = express();
   app.disable('x-powered-by');
@@ -52,5 +66,5 @@ export function createApp({ store = createStore(), seed = true } = {}) {
     app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
   }
 
-  return { app, store, bus, runService };
+  return { app, store, bus, runService, scheduler };
 }

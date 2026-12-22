@@ -9,8 +9,9 @@ export default function RunsPage() {
   const agents = useApi('/agents');
   const [agentId, setAgentId] = useState('');
   const [status, setStatus] = useState('');
+  const [trigger, setTrigger] = useState('');
   const [offset, setOffset] = useState(0);
-  const qs = new URLSearchParams({ limit: PAGE, offset, ...(agentId && { agentId }), ...(status && { status }) });
+  const qs = new URLSearchParams({ limit: PAGE, offset, ...(agentId && { agentId }), ...(status && { status }), ...(trigger && { trigger }) });
   const runs = useApi(`/runs?${qs}`);
   const refresh = useThrottled(runs.reload, 1000);
   useLiveEvents((e) => { if (e.type === 'run.updated' || e.type === 'runs.cleared') refresh(); });
@@ -32,6 +33,14 @@ export default function RunsPage() {
           <option value="succeeded">Succeeded</option>
           <option value="failed">Failed</option>
           <option value="cancelled">Cancelled</option>
+        </select>
+        <select style={{ maxWidth: 180 }} value={trigger} onChange={(e) => { setTrigger(e.target.value); setOffset(0); }}>
+          <option value="">Any trigger</option>
+          <option value="dashboard">Started here</option>
+          <option value="schedule">Scheduled</option>
+          <option value="api">API</option>
+          <option value="external">Reported (external)</option>
+          <option value="demo">Demo data</option>
         </select>
         <span className="spacer" />
         <span className="muted small">{total ? `${offset + 1}–${Math.min(offset + PAGE, total)} of ${total}` : ''}</span>

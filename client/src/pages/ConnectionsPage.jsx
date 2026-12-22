@@ -94,6 +94,8 @@ export default function ConnectionsPage() {
   const dashboards = useApi('/dashboards');
   const webhooks = useApi('/webhooks');
   const manifest = useApi('/manifest');
+  const agents = useApi('/agents');
+  const hasDemo = (agents.data || []).some((a) => a.demo);
   const [dashForm, setDashForm] = useState(null);
   const [hookForm, setHookForm] = useState(false);
   const [testResult, setTestResult] = useState({});
@@ -129,6 +131,7 @@ export default function ConnectionsPage() {
     if (!window.confirm('Remove the demo agents and all demo run history?')) return;
     const r = await api('/runs?demo=true', { method: 'DELETE' });
     window.alert(`Removed ${r.removed} demo runs.`);
+    agents.reload();
   }
 
   return (
@@ -213,6 +216,9 @@ curl -X POST ${origin}/api/v1/agents/<agentId>/runs \\
 # Performance metrics (same data as the Analytics page)
 curl '${origin}/api/v1/analytics?days=30'`}</pre>
 
+          <h3>Report runs that happen elsewhere</h3>
+          <p className="text-2" style={{ margin: 0 }}>Agents that run on their own (n8n, Zapier, Make, cron jobs) POST each result to <code>/api/v1/ingest/&lt;agentId&gt;?token=…</code>. Each agent's page shows its URL with copy-paste snippets.</p>
+
           <h3>3. Live updates — Server-Sent Events</h3>
           <pre className="code-block">{`const es = new EventSource('${origin}/api/v1/events${manifest.data?.authRequired ? '?key=…' : ''}');
 es.addEventListener('run.succeeded', (e) => console.log(JSON.parse(e.data)));
@@ -231,11 +237,11 @@ es.addEventListener('run.failed', (e) => console.log(JSON.parse(e.data)));`}</pr
 </script>`}</pre>
         </section>
 
-        <section className="card card-pad stack">
+        {hasDemo && <section className="card card-pad stack">
           <h2>Demo data</h2>
-          <p className="text-2" style={{ margin: 0 }}>The dashboard ships with four simulated agents and ~3 months of history so the analytics have something to show. Remove them once you've added your own agents.</p>
+          <p className="text-2" style={{ margin: 0 }}>Four simulated agents and ~3 months of made-up history are loaded (SEED_DEMO=true). Remove them so Analytics only shows real runs.</p>
           <div><button className="btn danger" onClick={clearDemo}>Remove demo agents &amp; data</button></div>
-        </section>
+        </section>}
       </div>
 
       {dashForm && <DashboardForm existing={dashForm.id ? dashForm : null} onClose={() => setDashForm(null)} onSaved={dashChanged} />}

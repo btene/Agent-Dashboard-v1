@@ -1,58 +1,58 @@
-// Opt-in scheduler for the user-signal pipeline, run inside the dashboard
-// server. Off unless SIGNALS_SCHEDULE=on.
-//
-//   SIGNALS_REFRESH_HOUR=6   daily refresh (inbox -> ingest -> grade -> report) at/after this UTC hour
-//   SIGNALS_DIGEST_DAY=1     weekly digest on this UTC weekday (0 = Sunday, 1 = Monday)
-//   SIGNALS_DIGEST_WEBHOOK   optional; the digest is posted only when it alerts
-//
-// It checks every 10 minutes and records what it ran in data/signals/schedule.json,
-// so a restart never runs a job twice on the same day. The same jobs can be run
-// from cron instead: see signals/README.md.
-import fs from 'node:fs';
-import path from 'node:path';
-import { runRefresh } from '../signals/refresh.js';
-import { runDigest, notify } from '../signals/digest.js';
-import { signalsDir } from '../signals/store.js';
+// Runs agents on their cron schedule. Each agent may have
+//   schedule: { enabled: true, cron: '*/15 * * * *', input: '...' }
+// Times are evaluated in SCHEDULE_TZ (e.g. "America/New_York") or the
+// server's local time zone.
+import { cronMatches, nextRun } from './cron.js';
+import { commandRunnerEnabled } from './runners/command.js';
 
-export function createScheduler({ dir = signalsDir(), env = process.env, refresh = runRefresh, digest = runDigest, send = notify, log = console.log } = {}) {
-  const stateFile = path.join(dir, 'schedule.json');
-  const hour = Number(env.SIGNALS_REFRESH_HOUR ?? 6);
-  const digestDay = Number(env.SIGNALS_DIGEST_DAY ?? 1);
-  const readState = () => { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { return {}; } };
-  const writeState = (s) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(stateFile, JSON.stringify(s, null, 1)); };
+export const claudeConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
-  async function tick(now = Date.now()) {
-    const d = new Date(now);
-    const today = d.toISOString().slice(0, 10);
-    const state = readState();
-    const ran = [];
-    if (d.getUTCHours() >= hour && state.lastRefresh !== today) {
-      try {
-        const r = refresh({ dir, now, log: (m) => log(`[signals] ${m}`) });
-        state.lastRefresh = today; state.lastRefreshResult = r; ran.push('refresh');
-      } catch (err) { state.lastRefreshError = { at: d.toISOString(), message: err.message }; log(`[signals] refresh failed: ${err.message}`); }
-      writeState(state);
+/** Why an agent can't run unattended right now, or null if it can. */
+export function blockedReason(agent) {
+  if (agent.runner === 'claude' && !claudeConfigured()) return 'Needs ANTHROPIC_API_KEY on the server';
+  if (agent.runner === 'command' && !commandRunnerEnabled()) return 'Needs ALLOW_COMMAND_RUNNER=true on the server';
+  if (agent.runner === 'external') return 'Runs outside the dashboard';
+  return null;
+}
+
+export const scheduleTimeZone = () => process.env.SCHEDULE_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export function describeSchedule(agent, now = new Date()) {
+  const s = agent.schedule;
+  if (!s?.enabled || !s.cron) return null;
+  try {
+    return { ...s, timeZone: scheduleTimeZone(), blocked: blockedReason(agent), nextRunAt: nextRun(s.cron, now, scheduleTimeZone())?.toISOString() ?? null };
+  } catch {
+    return { ...s, timeZone: scheduleTimeZone(), nextRunAt: null };
+  }
+}
+
+export function createScheduler({ store, runService, intervalMs = 15_000 }) {
+  const lastFired = new Map(); // agentId -> minute key
+
+  function tick(now = new Date()) {
+    const minuteKey = Math.floor(now.getTime() / 60_000);
+    const fired = [];
+    for (const agent of store.list('agents')) {
+      const s = agent.schedule;
+      if (!s?.enabled || !s.cron || lastFired.get(agent.id) === minuteKey || blockedReason(agent)) continue;
+      let due = false;
+      try { due = cronMatches(s.cron, now, scheduleTimeZone()); } catch { continue; }
+      if (!due) continue;
+      lastFired.set(agent.id, minuteKey);
+      // Don't pile up runs if the previous scheduled run is still going.
+      const busy = store.list('runs').some((r) => r.agentId === agent.id && r.trigger === 'schedule' && runService.isActive(r.id));
+      if (busy) continue;
+      fired.push(runService.start(agent, { input: s.input || agent.defaultInput || '', trigger: 'schedule' }));
     }
-    if (d.getUTCDay() === digestDay && d.getUTCHours() >= hour && state.lastRefresh === today && state.lastDigest !== today) {
-      try {
-        const out = digest({ dir, now });
-        const sent = await send(out);
-        state.lastDigest = today; state.lastDigestResult = { file: out.file, alert: out.digest.alert, notified: sent }; ran.push('digest');
-        log(`[signals] digest ${out.file} (alert: ${out.digest.alert}; notified: ${sent.sent ? 'yes' : sent.reason})`);
-      } catch (err) { state.lastDigestError = { at: d.toISOString(), message: err.message }; log(`[signals] digest failed: ${err.message}`); }
-      writeState(state);
-    }
-    return ran;
+    return fired;
   }
 
   let timer = null;
   return {
     tick,
-    start(intervalMs = 10 * 60_000) {
-      if (timer) return;
-      log(`[signals] scheduler on: refresh daily from ${hour}:00 UTC, digest on weekday ${digestDay}`);
-      tick().catch((e) => log(`[signals] ${e.message}`));
-      timer = setInterval(() => tick().catch((e) => log(`[signals] ${e.message}`)), intervalMs);
+    start() {
+      timer ??= setInterval(() => tick(), intervalMs);
       timer.unref?.();
     },
     stop() { clearInterval(timer); timer = null; },

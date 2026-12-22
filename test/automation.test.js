@@ -8,7 +8,7 @@ import { generateSyntheticCsv } from '../signals/synthetic.js';
 import { runRefresh, sourceFromFilename } from '../signals/refresh.js';
 import { buildDigest, renderDigestMarkdown, pickPrevious, notify, runDigest, RULES } from '../signals/digest.js';
 import { snapshotOf } from '../signals/opportunities.js';
-import { createScheduler } from '../server/scheduler.js';
+import { createScheduler } from '../server/signalsScheduler.js';
 import { evaluate, compareToBaseline, loadBaseline, loadLabels } from '../signals/eval.js';
 
 const DAY = 86400_000;

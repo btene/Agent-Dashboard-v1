@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { createScheduler } from './scheduler.js';
+import { createScheduler } from './signalsScheduler.js';
 
 const port = Number(process.env.PORT || 8787);
 const { app, store } = createApp();

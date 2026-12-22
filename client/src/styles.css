@@ -272,3 +272,4 @@ td.wrap { white-space: normal; max-width: 360px; overflow: hidden; text-overflow
 .basis { white-space: normal; min-width: 320px; line-height: 1.45; }
 .check-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .check-label input { width: auto; margin: 0; }
+.warn-tag { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--text); }

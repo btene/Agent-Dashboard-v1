@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../lib/api.js';
 import { useApi, useLiveEvents, useThrottled } from '../lib/hooks.js';
+import { describeCron } from '../lib/schedule.js';
 import { ago, compact, duration, pct } from '../lib/format.js';
 import { StatusBadge, RunnerBadge, ErrorBox, Empty } from '../components/ui.jsx';
 import AgentForm from '../components/AgentForm.jsx';
@@ -9,6 +11,17 @@ import RunDialog from '../components/RunDialog.jsx';
 export default function AgentsPage() {
   const agents = useApi('/agents');
   const stats = useApi('/analytics?days=7');
+  const starters = useApi('/starter-agents');
+  const meta = useApi('/meta');
+  const missingStarters = (starters.data || []).filter((s) => !s.installed);
+  const [startersMsg, setStartersMsg] = useState(null);
+
+  async function addStarters() {
+    const created = await api('/starter-agents', { method: 'POST', body: {} });
+    setStartersMsg(`Added ${created.map((a) => a.name).join(', ')}.`);
+    agents.reload();
+    starters.reload();
+  }
   const [creating, setCreating] = useState(false);
   const [running, setRunning] = useState(null);
   const [query, setQuery] = useState('');
@@ -21,7 +34,7 @@ export default function AgentsPage() {
       setLive((l) => ({ ...l, [e.data.agentId]: e.data.status }));
       if (!['queued', 'running'].includes(e.data.status)) refreshStats();
     }
-    if (e.type.startsWith('agent.')) agents.reload();
+    if (e.type.startsWith('agent.')) { agents.reload(); starters.reload(); }
   });
 
   const byAgent = useMemo(() => Object.fromEntries((stats.data?.byAgent || []).map((a) => [a.agentId, a])), [stats.data]);
@@ -37,8 +50,14 @@ export default function AgentsPage() {
           <h1>Agents</h1>
           <p>All of your agents in one place. Run them, watch them, and see how they're doing (last 7 days).</p>
         </div>
-        <button className="btn primary" onClick={() => setCreating(true)}>＋ Add agent</button>
+        <div className="row">
+          {missingStarters.length > 0 && (
+            <button className="btn" onClick={addStarters} title={missingStarters.map((s) => s.name).join(', ')}>✨ Add {missingStarters.length} starter agent{missingStarters.length > 1 ? 's' : ''}</button>
+          )}
+          <button className="btn primary" onClick={() => setCreating(true)}>＋ Add agent</button>
+        </div>
       </div>
+      {startersMsg && <div className="notice" style={{ marginBottom: 16 }}>{startersMsg}</div>}
 
       {agents.data?.length > 0 && (
         <div className="row" style={{ marginBottom: 16 }}>
@@ -56,8 +75,11 @@ export default function AgentsPage() {
       {agents.data?.length === 0 && (
         <div className="card">
           <Empty title="No agents yet">
-            <p>Add your first agent — point it at an HTTP endpoint, a Claude prompt, or a local script.</p>
-            <button className="btn primary" onClick={() => setCreating(true)}>＋ Add agent</button>
+            <p>Start with ready-made agents (website monitor, news digest, research assistant…) or add your own.</p>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              {missingStarters.length > 0 && <button className="btn" onClick={addStarters}>✨ Add starter agents</button>}
+              <button className="btn primary" onClick={() => setCreating(true)}>＋ Add agent</button>
+            </div>
           </Empty>
         </div>
       )}
@@ -78,6 +100,8 @@ export default function AgentsPage() {
               <div className="row">
                 <StatusBadge status={status} />
                 <RunnerBadge runner={a.runner} />
+                {a.schedule?.enabled && <span className="tag" title={`Next run ${a.schedule.nextRunAt ? new Date(a.schedule.nextRunAt).toLocaleString() : '—'}`}>⏰ {describeCron(a.schedule.cron)}</span>}
+                {a.runner === 'claude' && meta.data && !meta.data.features.claude && <span className="tag warn-tag" title="Set ANTHROPIC_API_KEY on the server to run Claude agents">⚠ Needs API key</span>}
                 {a.tags?.map((t) => <span key={t} className="tag">#{t}</span>)}
               </div>
               <div className="mini-stats">
@@ -89,7 +113,9 @@ export default function AgentsPage() {
                 <span className="muted small">Last run {ago(s?.lastRunAt)}</span>
                 <span className="spacer" />
                 <Link className="btn sm" to={`/agents/${a.id}`}>Details</Link>
-                <button className="btn sm primary" onClick={() => setRunning(a)}>▶ Run</button>
+                {a.runner === 'external'
+                  ? <Link className="btn sm primary" to={`/agents/${a.id}`}>Report URL</Link>
+                  : <button className="btn sm primary" onClick={() => setRunning(a)}>▶ Run</button>}
               </div>
             </div>
           );
