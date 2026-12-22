@@ -1,0 +1,22 @@
+ticket_id,created_at,subject,body,platform,plan,segment,app_version,status,research_consent,user_id,link,customer_email
+S-001,2026-11-02T10:00:00Z,Names wrong,"Hi Sarah, Flow keeps misspelling my coworkers' names and our product acronyms every time. I have to fix them by hand. Please add a custom dictionary that actually learns. Thanks,
+Jordan Lee",macOS 15,pro,power user,1.42.0,open,yes,user-101,https://support.example.com/t/S-001,jordan@example.com
+S-002,2026-11-03T11:00:00Z,,Dictation is slow since the latest update. It takes 6 seconds before text appears in Slack. Used to be instant.,Windows 11,pro,,1.43.0,new,no,user-102,https://support.example.com/t/S-002,x@example.com
+S-003,2026-11-03T12:00:00Z,,Dictation is slow since the latest update. It takes 6 seconds before text appears in Slack. Used to be instant!!,Windows 11,pro,,1.43.0,new,no,user-102,https://support.example.com/t/S-003,x@example.com
+S-004,2026-11-04T09:30:00Z,Cancel,"I'm cancelling my subscription, it's too expensive for how often I use it. Call me at (415) 555-0134 if you want feedback.",iPhone,trial,never activated,,,no,user-103,,a@example.com
+S-005,2026-11-05T08:00:00Z,,"Doesn't paste in VS Code terminal, nothing happens when I finish talking. Can't use it for coding prompts at all.",mac,pro,power user,1.43.0,acknowledged,yes,user-104,https://support.example.com/t/S-005,b@example.com
+S-006,2026-11-06T14:00:00Z,,Would love voice commands to edit what I just said like 'delete that' or 'make it more formal' instead of retyping.,mac,team,,1.43.0,planned,yes,user-105,,c@example.com
+S-007,2026-11-06T15:00:00Z,,"Necesito que funcione mejor en español, cuando cambio entre inglés y español no entiende nada y es muy frustrante.",android,free,,,,no,user-106,,d@example.com
+S-008,2026-11-07T10:00:00Z,,I have RSI and can't type for long. Flow is a life saver but it cuts off after a few minutes when I dictate long documents.,windows,pro,,1.43.0,in progress,yes,user-107,,e@example.com
+S-009,2026-11-08T10:00:00Z,,Our IT department won't approve it until there is an on-device option. We can't send client audio to the cloud for compliance reasons.,mac,team,team admin,,new,no,user-108,,f@example.com
+S-010,2026-11-08T11:00:00Z,,,mac,pro,,,,no,user-109,,g@example.com
+S-011,not-a-date,,Formatting of bullet points is broken in Notion,mac,pro,,,,no,user-110,,h@example.com
+S-012,2026-11-09T10:00:00Z,,"Please add a Linux version, I use it on my Mac but my work machine is Linux.",mac,pro,,,,no,user-111,,i@example.com
+S-012,2026-11-09T10:05:00Z,,Duplicate id row should be dropped,mac,pro,,,,no,user-111,,i@example.com
+S-013,2026-11-10T10:00:00Z,,"Love it, works great for emails in Gmail.",mac,pro,,,shipped,no,user-112,,j@example.com
+S-014,2026-11-11T10:00:00Z,,It would be great if it could take notes in my Zoom meetings with speaker labels and action items.,mac,team,,,new,yes,user-113,,k@example.com
+S-015,2099-01-01T00:00:00Z,,Future-dated row should be dropped as bad data,mac,pro,,,,no,user-114,,l@example.com
+,2026-11-12T10:00:00Z,,Row with no id should be dropped,mac,pro,,,,no,user-115,,m@example.com
+S-016,2026-11-12T11:00:00Z,,Dictation is slow,windows,free,,1.43.0,new,no,user-116,,n@example.com
+S-017,2026-11-12T12:00:00Z,,Dictation is slow,windows,free,,1.43.0,new,no,user-117,,o@example.com
+S-018,2026-11-13T09:00:00Z,,"Setup was confusing, I couldn't figure out the accessibility permission on Mac and gave up. My name is Priya Shah from Acme. Email priya.shah@acme.example or @priyashah.",mac,trial,never activated,1.43.0,new,no,user-118,,p@example.com

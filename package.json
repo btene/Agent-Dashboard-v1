@@ -2,13 +2,22 @@
   "name": "agent-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "Central hub to run, monitor, and analyze your AI agents — built to connect with other dashboards.",
+  "description": "Central hub to run, monitor, and analyze your AI agents \u2014 built to connect with other dashboards.",
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"node --watch server/index.js\" \"vite\"",
     "build": "vite build",
     "start": "NODE_ENV=production node server/index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "signals:ingest": "node signals/cli.js",
+    "signals:stats": "node signals/cli.js stats",
+    "signals:grade": "node signals/cli.js grade",
+    "signals:demo": "node signals/cli.js demo",
+    "signals:report": "node signals/cli.js report",
+    "signals:refresh": "node signals/cli.js refresh",
+    "signals:digest": "node signals/cli.js digest",
+    "signals:eval": "node signals/cli.js eval",
+    "signals:memo": "node signals/cli.js memo"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,164 @@
+{
+  "savedAt": "2026-12-22T01:30:22.899Z",
+  "taggerVersion": "rules-v1",
+  "items": 60,
+  "metrics": {
+    "pain_precision": 0.565,
+    "pain_recall": 0.515,
+    "pain_f1": 0.538,
+    "primary_category_accuracy": 0.533,
+    "kind_accuracy": 0.133,
+    "severity_accuracy": 0.433,
+    "cluster_pair_precision": 0.615,
+    "cluster_pair_recall": 0.19,
+    "cluster_pair_f1": 0.291
+  },
+  "perCategory": {
+    "accuracy": {
+      "support": 9,
+      "precision": 1,
+      "recall": 0.333,
+      "f1": 0.5
+    },
+    "latency": {
+      "support": 5,
+      "precision": 1,
+      "recall": 0.6,
+      "f1": 0.75
+    },
+    "formatting": {
+      "support": 6,
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6
+    },
+    "personalization": {
+      "support": 7,
+      "precision": 1,
+      "recall": 0.143,
+      "f1": 0.25
+    },
+    "app_compatibility": {
+      "support": 5,
+      "precision": 1,
+      "recall": 0.6,
+      "f1": 0.75
+    },
+    "privacy": {
+      "support": 4,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4
+    },
+    "pricing": {
+      "support": 3,
+      "precision": 1,
+      "recall": 0.667,
+      "f1": 0.8
+    },
+    "onboarding": {
+      "support": 3,
+      "precision": 0.75,
+      "recall": 1,
+      "f1": 0.857
+    },
+    "platform_gaps": {
+      "support": 4,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4
+    },
+    "editing_commands": {
+      "support": 6,
+      "precision": 1,
+      "recall": 0.667,
+      "f1": 0.8
+    },
+    "long_form": {
+      "support": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+    },
+    "meetings": {
+      "support": 2,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "accessibility": {
+      "support": 4,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4
+    },
+    "multilingual": {
+      "support": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "other": {
+      "support": 5,
+      "precision": 0.167,
+      "recall": 1,
+      "f1": 0.286
+    }
+  },
+  "confusion": {
+    "kind": {
+      "bug": {
+        "bug": 1,
+        "missing_capability": 0,
+        "unsupported_workflow": 0,
+        "praise": 0,
+        "unclear": 33
+      },
+      "missing_capability": {
+        "bug": 0,
+        "missing_capability": 4,
+        "unsupported_workflow": 1,
+        "praise": 0,
+        "unclear": 16
+      },
+      "unsupported_workflow": {
+        "bug": 0,
+        "missing_capability": 0,
+        "unsupported_workflow": 0,
+        "praise": 0,
+        "unclear": 0
+      },
+      "praise": {
+        "bug": 0,
+        "missing_capability": 0,
+        "unsupported_workflow": 0,
+        "praise": 0,
+        "unclear": 2
+      },
+      "unclear": {
+        "bug": 0,
+        "missing_capability": 0,
+        "unsupported_workflow": 0,
+        "praise": 0,
+        "unclear": 3
+      }
+    },
+    "severity": {
+      "blocker": {
+        "blocker": 2,
+        "heavy": 0,
+        "annoyance": 10
+      },
+      "heavy": {
+        "blocker": 0,
+        "heavy": 1,
+        "annoyance": 21
+      },
+      "annoyance": {
+        "blocker": 0,
+        "heavy": 3,
+        "annoyance": 23
+      }
+    }
+  }
+}
